@@ -57,19 +57,6 @@ export async function switchToUpdate() {
   return !!agreed;
 }
 
-// Is there something newer? Gives up after a few seconds, so a slow network
-// never holds anyone up.
-export async function findUpdate(limit = 4000) {
-  if (!registration) return false;
-  const search = (async () => {
-    await registration.update();
-    const next = registration.installing;
-    if (next) await new Promise((resolve) => { next.addEventListener('statechange', () => { if (next.state !== 'installing') resolve(); }); });
-  })().catch(() => {});
-  await Promise.race([search, wait(limit)]);
-  return updateReady();
-}
-
 export async function install() {
   const event = installEvent;
   if (!event) return;

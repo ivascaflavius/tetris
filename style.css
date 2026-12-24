@@ -102,7 +102,9 @@ svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width:
 [data-layout='beside'] .slot.next { max-height: calc(var(--cell) * 14); }
 [data-layout='beside'] .pausebtn { width: 100%; }
 [data-layout='beside'] .pad.one { grid-area: one; align-self: end; } [data-layout='beside'] .pad.two { grid-area: two; }
-@media (max-width: 350px) { .challenge ~ .modes { min-height: 110px; } .menu:has(.challenge) header p { display: none; } [data-layout='stacked'] .stat:first-child span { display: none; } [data-layout='stacked'] .stats { padding: 0; } [data-layout='stacked'] .stat:not(:first-child) b { font-size: .78rem; } }
+/* Three numbers leave no room for the label of the big one, which is the score. */
+@media (max-width: 480px) { [data-layout='stacked'] .stats:has(:nth-child(3)) .stat:first-child span { display: none; } }
+@media (max-width: 350px) { .challenge ~ .modes { min-height: 110px; } .menu:has(.challenge) header p { display: none; } [data-layout='stacked'] .stats { padding: 0; } .mode canvas { display: none; } [data-layout='stacked'] .stat:not(:first-child) b { font-size: .78rem; } }
 @media (max-height: 460px) {
   [data-layout='beside'] .stats { gap: 2px; } [data-layout='beside'] .stat b { font-size: 1rem; } [data-layout='beside'] .stat:first-child b { font-size: 1.25rem; }
   .play[data-layout='beside'] { gap: 8px 16px; }

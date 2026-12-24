@@ -24,7 +24,6 @@ const FILES = [
   'js/audio.js',
   'js/awards.js',
   'js/backdrop.js',
-  'js/bot.js',
   'js/challenge.js',
   'js/dom.js',
   'js/effects.js',

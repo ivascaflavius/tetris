@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/rules.js';
-import { plan } from '../js/bot.js';
+import { plan } from './bot.js';
 import { backAction } from '../js/navigation.js';
 
 const { COLS, HEIGHT } = R;

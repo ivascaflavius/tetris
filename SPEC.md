@@ -110,7 +110,6 @@ Glazed tiles on a wall of big, faint pieces. The wall changes colour with every 
 | File | What's in it |
 |---|---|
 | `js/rules.js` | The whole game, without screen, clock or `Math.random()` |
-| `js/bot.js` | A computer player, for the tests |
 | `js/session.js` | The loop: input, time, drawing |
 | `js/input.js` | Touch, mouse and keys, turned into the same few actions |
 | `js/view.js`, `js/tiles.js` | The canvas, and what a tile looks like |
@@ -126,6 +125,9 @@ Glazed tiles on a wall of big, faint pieces. The wall changes colour with every 
 - One canvas covers the screen. The page's own elements say where the board, Hold and Next go, so layout stays in CSS.
 - Three random streams (pieces, sparks, rubble) come from one seed, so how someone plays never changes which pieces they get.
 
-## 9. Planned
+## 9. Tests
 
-1. Cover art and browser tests.
+- `npm test`: the rules, records, achievements, links, languages and the release itself. The computer player plays whole games in every mode, and each state along the way has to survive being saved.
+- `npm run test:browser`: the real page at ten sizes, from 320 x 568 to 2560 x 1080, in both languages: nothing cut off, covered or under 44 px. Also real touches, mouse, Back, a resumed game, a copied challenge and playing offline.
+- Both run on every push. `main` is published only if they pass.
+- Not covered: how it sounds, vibration, the screen lock and installing need a real phone.

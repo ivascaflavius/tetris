@@ -4,6 +4,7 @@ import { MODES, createGame } from '../js/rules.js';
 import { addRun, dailySeed, openRecords, streakOn } from '../js/records.js';
 import { AWARD_IDS, STYLES, newAwards, openAwards, unlocked } from '../js/awards.js';
 import { challengeLink, readChallenge } from '../js/challenge.js';
+import { STYLE_NAMES } from '../js/tiles.js';
 import { TEXTS } from '../js/text.js';
 
 const over = (mode, change, seed) => Object.assign(createGame({ mode, seed }), { phase: 'over', won: true }, change);
@@ -52,6 +53,7 @@ test('every achievement and style has its words, and every style can be reached'
     assert.deepEqual(Object.keys(t.awards), AWARD_IDS, code);
     assert.deepEqual(Object.keys(t.styles), Object.keys(STYLES), code);
   }
+  assert.deepEqual(STYLE_NAMES, Object.keys(STYLES), 'every style can be drawn');
   assert.ok(Math.max(...Object.values(STYLES)) <= AWARD_IDS.length);
   assert.deepEqual(unlocked({}), ['glaze']);
   assert.deepEqual(openAwards({ line: '2026-12-24', nope: 'x', quad: 3 }), { line: '2026-12-24' });

@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- The app icon. node tests/pictures.mjs saves it in every size. The picture
+     stays inside the middle 80%, so round masks don't cut it. -->
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<link rel="stylesheet" href="../style.css">
+<canvas id="icon" style="position: fixed; inset: 0; width: 100vw; height: 100vh"></canvas>
+<script type="module">
+  import { readColours, tile } from '../js/tiles.js';
+  readColours();
+  const canvas = document.getElementById('icon');
+  const n = innerWidth;
+  canvas.width = canvas.height = n;
+  const c = canvas.getContext('2d');
+  const sky = c.createLinearGradient(0, 0, 0, n);
+  sky.addColorStop(0, '#26345f'); sky.addColorStop(1, '#121a31');
+  c.fillStyle = sky; c.fillRect(0, 0, n, n);
+  const size = n * 0.22;
+  ['JL.', 'JLL', 'JJo'].forEach((row, y) => [...row].forEach((cell, x) => { if (cell !== '.') c.drawImage(tile(cell, size, 1), n * 0.17 + x * size, n * 0.17 + y * size, size, size); }));
+  document.body.dataset.ready = '';
+</script>
+</html>
