@@ -57,6 +57,10 @@ A Sprint or Dig that tops out has no time.
 
 **Cascade** in detail: about one piece in three carries a spark on one tile. Clearing a row with a spark also takes the eight tiles around it, and sparks caught in that go off too. Then everything left falls. Tiles of one colour that touch stay together. Rows completed by the fall clear as well, worth ×2, ×3 and so on.
 
+A **challenge** is a link holding the mode, the seed and a result to beat. Whoever opens it gets the same pieces, and can try again as often as they like. Nothing in the link is trusted, and it leaves the address once read. Results are taken at their word: without a server there's no way to check them.
+
+The **Daily** uses the date on the device as its seed. Finishing it on consecutive days builds a streak.
+
 ## 4. Controls
 
 | | Touch | Mouse | Keyboard |
@@ -78,12 +82,19 @@ A Sprint or Dig that tops out has no time.
 - **Menu:** pick a mode, then Play. A game left halfway is saved after pausing or leaving, and offered as Continue.
 - **Playing:** Hold, the numbers that matter in this mode, the board, Next. They sit beside the board or above it, whichever leaves room for bigger tiles.
 - **Pause:** when asked, and when the page is hidden. Not on `blur`, which also fires for a select or the developer tools. Resuming counts down from three.
-- **Result, Records, Settings, How to play, About.** How to play also opens by itself before the first game.
+- **Result:** the number that counts, how it compares, achievements earned, and Challenge a friend.
+- **Records, Achievements, Settings, How to play, About.** How to play also opens by itself before the first game.
 - Back on Android pauses, resumes, closes a dialog or returns to the menu, whichever fits.
 
 English and Romanian. Light, dark and automatic themes.
 
-## 6. Look, motion and sound
+## 6. Achievements and tile styles
+
+28 achievements, from clearing a first line to a Sprint in under a minute. They're listed with their conditions in `js/awards.js`, and checked each time a piece locks, so they show up in the moment they're earned.
+
+Their number unlocks tile styles: Flat at 3, Original at 6 (how the first version of this game looked), Pixel at 10, Glass at 15, Neon at 20. Styles change nothing but looks. **Signs on tiles** adds a small mark per kind for anyone who can't tell the colours apart, and works with every style.
+
+## 7. Look, motion and sound
 
 Glazed tiles on a wall of big, faint pieces. The wall changes colour with every level.
 
@@ -94,7 +105,7 @@ Glazed tiles on a wall of big, faint pieces. The wall changes colour with every 
 - **Reduced motion** keeps the flashes and the words, and leaves out shaking, flying and sliding.
 - All sound is made in the browser. Music plays only during a game, gets faster with the level and fuller from level 6. Zen has its own slower, thinner version.
 
-## 7. Code
+## 8. Code
 
 | File | What's in it |
 |---|---|
@@ -105,6 +116,7 @@ Glazed tiles on a wall of big, faint pieces. The wall changes colour with every 
 | `js/view.js`, `js/tiles.js` | The canvas, and what a tile looks like |
 | `js/effects.js`, `js/backdrop.js`, `js/title.js` | What flies and flashes, the wall behind, the name on the menu |
 | `js/records.js` | Best results and totals |
+| `js/awards.js`, `js/challenge.js` | Achievements and unlocks, challenge links |
 | `js/main.js`, `js/dom.js` | Screens and dialogs |
 | `js/text.js`, `js/text/` | All wording |
 | `js/audio.js`, `js/phone.js`, `js/navigation.js`, `js/updates.js`, `sw.js` | Sound, screen lock, Back, updates and offline |
@@ -114,8 +126,6 @@ Glazed tiles on a wall of big, faint pieces. The wall changes colour with every 
 - One canvas covers the screen. The page's own elements say where the board, Hold and Next go, so layout stays in CSS.
 - Three random streams (pieces, sparks, rubble) come from one seed, so how someone plays never changes which pieces they get.
 
-## 8. Planned
+## 9. Planned
 
-1. Challenge links.
-2. Achievements and block styles.
-3. Cover art and browser tests.
+1. Cover art and browser tests.

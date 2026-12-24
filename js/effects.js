@@ -91,7 +91,7 @@ export function createEffects({ calm }) {
       for (const t of trails) {
         const fade = 1 - t.age / 0.22;
         const g = ctx.createLinearGradient(0, t.y * cell, 0, (t.y + t.rows) * cell);
-        g.addColorStop(0, 'transparent'); g.addColorStop(1, t.hex);
+        g.addColorStop(0, `${t.hex}00`); g.addColorStop(1, t.hex);
         ctx.globalAlpha = 0.55 * fade; ctx.fillStyle = g;
         const thin = (1 - fade) * 0.35 * cell;
         ctx.fillRect(t.x * cell + thin, t.y * cell, cell - thin * 2, t.rows * cell);

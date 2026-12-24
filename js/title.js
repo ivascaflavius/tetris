@@ -55,3 +55,14 @@ export function pieceIcon(type, look, size = 9) {
   drawPiece(c, { type }, 0, 0, size * 4, size * 2, size, dots, look);
   return canvas;
 }
+
+// One tile, for lists.
+export function tileIcon(cell, look, size = 28) {
+  const dots = Math.min(devicePixelRatio || 1, 2);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size * dots;
+  canvas.style.width = canvas.style.height = `${size}px`;
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.getContext('2d').drawImage(tile(cell, size, dots, look), 0, 0);
+  return canvas;
+}

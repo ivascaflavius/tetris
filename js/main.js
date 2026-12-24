@@ -9,8 +9,10 @@ import { createSession } from './session.js';
 import { createView } from './view.js';
 import { readColours } from './tiles.js';
 import { showBackdrop } from './backdrop.js';
-import { drawTitle, pieceIcon } from './title.js';
-import { addRun, bestOf, openRecords } from './records.js';
+import { drawTitle, pieceIcon, tileIcon } from './title.js';
+import { addRun, bestOf, dailySeed, openRecords, streakOn } from './records.js';
+import { AWARD_IDS, STYLES, newAwards, openAwards, unlocked } from './awards.js';
+import { challengeLink, readChallenge } from './challenge.js';
 import { button, choices, clock, h, icon, link, toggle } from './dom.js';
 import { createNavigation } from './navigation.js';
 import { keepAwake, preventAccidents, watchTouches } from './phone.js';
@@ -26,13 +28,17 @@ const overlay = document.getElementById('overlay');
 const stage = document.getElementById('stage');
 
 let screen = 'menu'; // menu | play
-let dialog = null; // pause | result | settings | help | records | about | install | tabs
+let dialog = null; // pause | result | settings | help | records | awards | about | install | tabs
 let under = null; // the dialog to go back to when this one closes
 let shown = null; // the dialog on screen, which only slides in once
 let session = null;
 let result = null; // what the last game came to
+let game = { awards: [] }; // earned in this one
 let hud = {};
 let records = openRecords(load('records.v1'));
+let awards = openAwards(load('awards.v1'));
+let challenge = readChallenge(location.search);
+let copied = false; // the share button says so for a moment
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const view = createView(stage, { look: () => getSettings(), calm: () => still.matches, words });
@@ -57,16 +63,20 @@ function words(e) {
 // ---------- Playing ----------
 
 function newGame(mode = getSettings().mode) {
-  const seed = mode === 'daily' ? `daily ${today()}` : Math.random().toString(36).slice(2, 10);
+  const seed = mode === 'daily' ? dailySeed(today()) : Math.random().toString(36).slice(2, 10);
   return Rules.createGame({ mode, seed, level: MODES[mode].levels && mode === 'marathon' ? getSettings().level : 1 });
 }
+
+// A challenge can be tried again with the same pieces; anything else gets new ones.
+const again = ({ mode, seed, startLevel, beat }) => (beat ? Rules.createGame({ mode, seed, level: startLevel, beat }) : newGame(mode));
 
 function play(state) {
   session?.end();
   result = null;
+  game = { awards: [] };
   save('game.v1', null);
   screen = 'play'; dialog = null; under = null;
-  hud = { mode: state.mode };
+  hud = { mode: state.mode, beat: state.beat };
   view.reset();
   setPace(state.level, state.mode === 'zen');
   render();
@@ -94,6 +104,51 @@ function onEvents(events, state) {
     if (e.type === 'level') { playSound('level'); setPace(e.level); showBackdrop(e.level); }
     if (e.type === 'over') finish(state);
   }
+  if (state.phase !== 'over' && events.some((e) => e.type === 'lock' || e.type === 'clear')) game.awards.push(...award(state));
+}
+
+function award(state) {
+  const got = newAwards(state, records, awards);
+  if (!got.length) return got;
+  const before = unlocked(awards).length;
+  awards = { ...awards, ...Object.fromEntries(got.map((id) => [id, today()])) };
+  save('awards.v1', awards);
+  for (const id of got) toast(T.awards[id][0], T.award);
+  const styles = unlocked(awards);
+  for (const id of styles.slice(before)) toast(T.styles[id], T.newStyle);
+  playSound('good');
+  return got;
+}
+
+// One at a time, at the top, where no finger or piece is.
+const toasts = [];
+let toastTimer = null;
+function toast(title, kind) {
+  toasts.push([title, kind]);
+  if (toasts.length === 1) nextToast();
+}
+function nextToast() {
+  const holder = document.getElementById('toast');
+  clearTimeout(toastTimer);
+  if (!toasts.length) { holder.replaceChildren(); return; }
+  const [title, kind] = toasts[0];
+  holder.replaceChildren(h('div', { class: 'toast' }, tileIcon('s', getSettings()), h('div', {}, h('span', {}, kind), h('b', {}, title))));
+  toastTimer = setTimeout(() => { toasts.shift(); nextToast(); }, 2300);
+}
+
+async function share(state, value) {
+  const url = challengeLink(location.href, { mode: state.mode, seed: state.seed, level: state.startLevel, value });
+  const text = T.shareText(name(state.mode), showValue(state.mode, value));
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: T.title, text, url }); return; }
+    await navigator.clipboard.writeText(`${text} ${url}`);
+  } catch (err) {
+    if (err.name === 'AbortError') return; // closed the share menu
+    window.prompt(T.copyThis, url);
+    return;
+  }
+  copied = true; render();
+  setTimeout(() => { copied = false; if (dialog === 'result') render(); }, 2000);
 }
 
 function finish(state) {
@@ -102,10 +157,14 @@ function finish(state) {
   records = run.records;
   save('records.v1', records);
   save('game.v1', null);
-  result = { ...run, before, state };
+  result = { ...run, before, state, awards: [...new Set([...game.awards, ...award(state)])] };
   playSound(state.won ? 'win' : 'bad');
   setMusic(false);
-  setTimeout(() => { if (screen === 'play' && result?.state === state) open('result'); }, 1100);
+  setTimeout(() => { if (screen !== 'play' || result?.state !== state) return;
+    toasts.length = 0; // the result lists them
+    document.getElementById('toast').replaceChildren();
+    open('result');
+  }, 1100);
 }
 
 // A game left halfway is kept, and offered again on the menu.
@@ -132,8 +191,8 @@ function showNumbers(state) {
 }
 
 function playScreen() {
-  const { mode } = hud;
-  hud = { mode, numbers: {} };
+  const { mode, beat } = hud;
+  hud = { mode, beat, numbers: {} };
   const stat = (id) => { hud.numbers[id] = h('b', {}); return h('div', { class: 'stat' }, h('span', {}, T.stats[id]), hud.numbers[id]); };
   const act = (id) => h('button', { type: 'button', class: 'key', 'data-act': id, 'aria-label': T.acts[id] }, icon(id));
   hud.hold = h('div', { class: 'box' });
@@ -142,7 +201,7 @@ function playScreen() {
   hud.well = h('div', { class: 'well', role: 'img', 'aria-label': T.well }, hud.countdown);
   return [
     h('button', { type: 'button', class: 'slot hold', onclick: () => session?.hold() }, h('span', {}, T.hold), hud.hold),
-    h('div', { class: 'stats' }, NUMBERS[mode].map(stat)),
+    h('div', { class: 'stats' }, NUMBERS[mode].slice(0, beat ? 2 : 3).map(stat), beat && h('div', { class: 'stat' }, h('span', {}, T.toBeat), h('b', {}, showValue(mode, beat)))),
     h('div', { class: 'slot next' }, h('span', {}, T.next), hud.next),
     h('button', { type: 'button', class: 'pausebtn', 'aria-label': T.pause, onclick: () => pause() }, icon('pause')),
     hud.well,
@@ -180,15 +239,22 @@ function menuScreen() {
   const saved = kept();
   return [
     h('header', {}, h('h1', {}, h('canvas', { class: 'title', role: 'img', 'aria-label': T.title })), h('p', { class: 'soft' }, T.tagline)),
+    challenge && h('div', { class: 'challenge' },
+      h('div', {}, h('b', {}, T.challenge(name(challenge.mode))), h('span', {}, T.challengeText(showValue(challenge.mode, challenge.value)))),
+      button(T.accept, () => { const { mode: m, seed, level: l, value } = challenge; challenge = null; play(Rules.createGame({ mode: m, seed, level: l, beat: value })); }),
+      h('button', { type: 'button', class: 'btn quiet', 'aria-label': T.notNow, onclick: () => { challenge = null; render(); } }, '✕')),
     h('div', { class: 'modes', role: 'group' }, Object.keys(MODES).map((id) => {
       const best = bestOf(records, id);
+      const streak = id === 'daily' ? streakOn(records, today()) : 0;
       const el = h('button', { type: 'button', class: `mode ${id}`, onclick: () => { saveSettings({ mode: id }); render(); } },
-        h('b', {}, name(id), pieceIcon(ICONS[id], getSettings())), h('span', {}, T.modes[id][1]), best !== null && h('small', {}, T.best(showValue(id, best))));
+        h('b', {}, name(id), pieceIcon(ICONS[id], getSettings())), h('span', {}, T.modes[id][1]), id === 'daily' && records.daily.date === today() ? h('small', {}, T.todayBest(showValue(id, records.daily.best)))
+          : best !== null && h('small', {}, T.best(showValue(id, best))),
+        streak > 1 && h('small', {}, T.streak(streak)));
       el.setAttribute('aria-pressed', String(id === mode));
       return el;
     })),
     h('footer', {},
-      mode === 'marathon' && h('div', { class: 'stepper' }, h('span', {}, T.startLevel),
+      mode === 'marathon' && !challenge && h('div', { class: 'stepper' }, h('span', {}, T.startLevel),
         h('button', { type: 'button', class: 'btn quiet', 'aria-label': `${T.startLevel} ${Math.max(1, level - 1)}`, onclick: () => { saveSettings({ level: Math.max(1, level - 1) }); render(); } }, '−'),
         h('b', {}, level),
         h('button', { type: 'button', class: 'btn quiet', 'aria-label': `${T.startLevel} ${Math.min(15, level + 1)}`, onclick: () => { saveSettings({ level: Math.min(15, level + 1) }); render(); } }, '+')),
@@ -199,6 +265,7 @@ function menuScreen() {
         // Only here, so an update never interrupts a game.
         Updates.updateReady() && button(T.update, async () => { if (!await Updates.switchToUpdate()) open('tabs'); }),
         button(T.records, () => open('records'), 'quiet'),
+        button(T.awardsTitle, () => open('awards'), 'quiet'),
         button(T.settings, () => open('settings'), 'quiet'),
         button(T.help, () => open('help'), 'quiet'),
         button(T.about, () => open('about'), 'quiet'),
@@ -220,11 +287,22 @@ const volumes = () => Object.entries(T.volumes).map(([id, label]) => h('label', 
 const heading = (text) => h('h3', {}, text);
 const list = (rows) => h('dl', {}, rows.map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)]));
 
+const awardRow = (id, got) => h('div', { class: `award${got ? '' : ' locked'}` }, tileIcon(got ? 's' : 'G', getSettings()),
+  h('div', {}, h('b', {}, T.awards[id][0]), h('span', {}, T.awards[id][1])));
+
+const styleChoices = () => h('div', { class: 'styles' }, Object.keys(STYLES).map((id) => {
+  const open = unlocked(awards).includes(id);
+  const el = h('button', { type: 'button', class: 'style', disabled: !open, onclick: () => { set({ style: id }); session?.redraw(); } },
+    h('div', {}, ['I', 'S', 'J'].map((t) => tileIcon(open ? t : 'G', { ...getSettings(), style: id }, 24))), h('span', {}, open ? T.styles[id] : T.unlockAt(STYLES[id])));
+  el.setAttribute('aria-pressed', String(id === getSettings().style));
+  return el;
+}));
+
 const dialogs = {
   pause: () => ({
     title: T.paused,
     body: [mute(), h('div', { class: 'row' }, button(T.settings, () => open('settings', 'pause'), 'quiet'), button(T.help, () => open('help', 'pause'), 'quiet')),
-      h('div', { class: 'row' }, button(T.restart, () => play(newGame(session.state.mode)), 'quiet'))],
+      h('div', { class: 'row' }, button(T.restart, () => play(again(session.state)), 'quiet'))],
     end: [button(T.menu, () => go('menu'), 'quiet'), button(T.resume, () => open(null))],
   }),
   result: () => {
@@ -241,9 +319,12 @@ const dialogs = {
       body: [
         h('div', { class: 'big' }, value === null ? T.noTime : showValue(state.mode, value)),
         first ? h('p', { class: 'badge' }, T.newBest) : before !== null && h('p', { class: 'soft' }, T.best(showValue(state.mode, before))),
+        state.beat && h('p', { class: 'versus' }, Rules.beats(state.mode, value, state.beat) ? T.challengeWon(showValue(state.mode, state.beat)) : T.challengeLost(showValue(state.mode, state.beat))),
         h('div', { class: 'grid' }, rows.map(([id, v]) => h('div', { class: 'stat' }, h('span', {}, T.stats[id]), h('b', {}, v)))),
+        result.awards.length > 0 && h('div', { class: 'awards' }, result.awards.map((id) => awardRow(id, true))),
+        !!value && button(copied ? T.copied : T.share, () => share(state, value), 'second'),
       ],
-      end: [button(T.menu, () => go('menu'), 'quiet'), button(T.again, () => play(newGame(state.mode)))],
+      end: [button(T.menu, () => go('menu'), 'quiet'), button(T.again, () => play(again(state)))],
     };
   },
   settings: () => ({
@@ -252,6 +333,7 @@ const dialogs = {
       heading(T.language), choices(LANGUAGES, language, (id) => { saveSettings({ language: id }); keep(); location.reload(); }),
       heading(T.theme), choices(T.themes, getSettings().theme, (id) => { set({ theme: id }); applyTheme(); }),
       ...volumes(), mute(),
+      heading(T.style), styleChoices(),
       heading(T.board), h('div', { class: 'row' }, flip('ghost'), flip('marks')),
       heading(T.controls), h('div', { class: 'row' }, flip('buttons'), navigator.vibrate && flip('buzz')),
       heading(T.repeat), choices(T.repeats, getSettings().repeat, (id) => set({ repeat: id })),
@@ -276,6 +358,10 @@ const dialogs = {
         played.map((id) => [heading(name(id)), h('ol', { class: 'bests' }, records.best[id].map(({ value, date }) => h('li', {}, h('b', {}, showValue(id, value)), h('span', { class: 'soft' }, date))))]),
       ] : [h('p', { class: 'soft' }, T.noRecords)],
     };
+  },
+  awards: () => {
+    const got = AWARD_IDS.filter((id) => awards[id]);
+    return { title: T.awardsTitle, body: [h('p', { class: 'soft' }, T.awardsCount(got.length, AWARD_IDS.length)), h('div', { class: 'awards' }, [...got, ...AWARD_IDS.filter((id) => !awards[id])].map((id) => awardRow(id, !!awards[id])))] };
   },
   about: () => ({
     title: T.about,
@@ -302,7 +388,7 @@ function render() {
     const { title, body = [], end = [button(T.close, () => open(null), 'quiet')] } = dialogs[dialog]();
     const where = overlay.querySelector('.scroll')?.scrollTop || 0;
     const steady = dialog === shown;
-    overlay.replaceChildren(h('div', { class: 'backdrop' }, h('div', { class: `sheet${steady ? ' steady' : ''} ${dialog}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    overlay.replaceChildren(h('div', { class: 'backdrop' }, h('div', { class: `sheet${steady ? ' steady' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('h2', {}, title), h('div', { class: 'scroll' }, body), h('div', { class: 'row end' }, end))));
     if (steady) overlay.querySelector('.scroll').scrollTop = where;
   } else overlay.replaceChildren();
@@ -352,6 +438,8 @@ const navigation = createNavigation({
   act: (action) => (action === 'pause' ? (result ? go('menu') : pause()) : action === 'menu' ? go('menu') : open(null)),
 });
 
+// Out of the address, or a reload would offer the same challenge again.
+if (challenge) window.history.replaceState(null, '', location.pathname);
 document.documentElement.lang = language;
 applyTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);

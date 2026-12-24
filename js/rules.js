@@ -131,10 +131,10 @@ export const riseTime = (s) => Math.max(2000, MODES[s.mode].rise * 0.985 ** s.ri
 
 // ---------- Starting ----------
 
-export function createGame({ mode = 'marathon', seed = '1', level = 1 } = {}) {
+export function createGame({ mode = 'marathon', seed = '1', level = 1, beat = null } = {}) {
   const base = hash(seed);
   const s = {
-    v: 1, mode, seed: String(seed),
+    v: 1, mode, seed: String(seed), beat, // beat: a challenger's result, if there is one
     rng: { pieces: base, sparks: base ^ 0x51ab, rubble: base ^ 0x2c1f },
     board: Array.from({ length: HEIGHT }, emptyRow),
     queue: [], piece: null, hold: null, held: false,
@@ -501,6 +501,6 @@ export function restore(saved) {
     && saved.board.every((row) => Array.isArray(row) && row.length === COLS && row.every((c) => c === '' || c === 'G' || TYPES.includes(String(c).toUpperCase())))
     && Array.isArray(saved.queue) && saved.queue.length >= 5 && saved.queue.every((q) => TYPES.includes(q?.type))
     && (saved.phase !== 'fall' || (TYPES.includes(saved.piece?.type) && fits(saved.board, saved.piece)))
-    && ['score', 'lines', 'level', 'time', 'pieces', 'wait', 'fallen', 'resting', 'tide', 'pending', 'risen'].every((k) => Number.isFinite(saved[k])) && saved.rng && saved.counts;
+    && ['score', 'lines', 'level', 'time', 'pieces', 'wait', 'fallen', 'resting', 'tide', 'pending', 'risen'].every((k) => Number.isFinite(saved[k])) && (saved.beat === null || Number.isFinite(saved.beat)) && saved.rng && saved.counts;
   return good ? { ...saved, events: [] } : null;
 }

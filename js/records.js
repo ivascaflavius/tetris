@@ -6,6 +6,8 @@ import { MODES, beats, lowerIsBetter, resultOf } from './rules.js';
 
 const KEEP = 5;
 const TOTALS = ['games', 'lines', 'pieces', 'time', 'quads', 'spins', 'sparks'];
+const dayBefore = (date) => new Date(Date.parse(`${date}T12:00:00Z`) - 864e5).toISOString().slice(0, 10);
+export const dailySeed = (date) => `daily ${date}`;
 const number = (n) => (Number.isFinite(n) && n >= 0 ? n : 0);
 
 export function openRecords(saved) {
@@ -19,10 +21,22 @@ export function openRecords(saved) {
     best,
     totals: Object.fromEntries(TOTALS.map((k) => [k, number(r.totals?.[k])])),
     played: Object.keys(MODES).filter((m) => Array.isArray(r.played) && r.played.includes(m)),
+    // The last day whose Daily was finished, its best score, and days in a row.
+    daily: { date: typeof r.daily?.date === 'string' ? r.daily.date : '', best: number(r.daily?.best), streak: number(r.daily?.streak) },
   };
 }
 
 export const bestOf = (records, mode) => records.best[mode][0]?.value ?? null;
+
+// Days in a row, still alive if today's or yesterday's was finished.
+export const streakOn = ({ daily }, date) => (daily.date && (daily.date === date || daily.date === dayBefore(date)) ? daily.streak : 0);
+
+function addDaily(records, state, value, date) {
+  const { daily } = records;
+  if (state.mode !== 'daily' || !state.won || state.seed !== dailySeed(date)) return daily;
+  if (daily.date === date) return { ...daily, best: Math.max(daily.best, value) };
+  return { date, best: value, streak: streakOn(records, date) + 1 };
+}
 
 // Adds a finished run. `first` says it beat everything before it.
 export function addRun(records, state, date) {
@@ -42,6 +56,7 @@ export function addRun(records, state, date) {
       ...records,
       best: { ...records.best, [mode]: list },
       totals: Object.fromEntries(TOTALS.map((k) => [k, records.totals[k] + add[k]])),
+      daily: addDaily(records, state, value, date),
       played: records.played.includes(mode) ? records.played : [...records.played, mode],
     },
   };

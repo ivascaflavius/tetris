@@ -67,7 +67,7 @@ export function createView(canvas, { look, calm, words }) {
     if (s.phase === 'over' || MODES[s.mode].endless || stackHeight(s.board) < 15) return;
     const h = well.cell * 7;
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, colour('danger')); g.addColorStop(1, 'transparent');
+    g.addColorStop(0, colour('danger')); g.addColorStop(1, `${colour('danger')}00`);
     ctx.globalAlpha = calm() ? 0.28 : 0.26 + 0.12 * Math.sin(beat / 180);
     ctx.fillStyle = g; ctx.fillRect(0, 0, well.cell * COLS, h);
     ctx.globalAlpha = 1;

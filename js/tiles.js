@@ -41,6 +41,44 @@ const STYLES = {
     shine.addColorStop(0, 'rgb(255 255 255 / .5)'); shine.addColorStop(1, 'rgb(255 255 255 / 0)');
     box(c, n * 0.12, n * 0.1, n * 0.76, n * 0.36, r * 0.75); c.fillStyle = shine; c.fill();
   },
+  // One calm colour, softly rounded.
+  flat(c, n, hex) {
+    box(c, n * 0.03, n * 0.03, n * 0.94, n * 0.94, n * 0.24); c.fillStyle = hex; c.fill();
+    box(c, n * 0.27, n * 0.27, n * 0.46, n * 0.46, n * 0.14); c.fillStyle = shade(hex, 0.22); c.fill();
+  },
+  // How this game's blocks looked in its first version.
+  original(c, n, hex) {
+    const u = n / 30;
+    c.fillStyle = hex; c.fillRect(u, u, 28 * u, 28 * u);
+    c.fillStyle = 'rgb(255 255 255 / .3)'; c.fillRect(2 * u, 2 * u, 24 * u, 3 * u);
+    c.fillStyle = 'rgb(0 0 0 / .3)'; c.fillRect(2 * u, 25 * u, 26 * u, 3 * u);
+    c.strokeStyle = 'rgb(255 255 255 / .2)'; c.lineWidth = u; c.strokeRect(u, u, 28 * u, 28 * u);
+  },
+  // Eight dots across, like an old handheld.
+  pixel(c, n, hex) {
+    const map = ['DDDDDDDD', 'DLLLLLBD', 'DLWLBBBD', 'DLLBBBBD', 'DLBBBBSD', 'DLBBBSSD', 'DBBSSSSD', 'DDDDDDDD'];
+    const ink = { D: shade(hex, -0.55), L: shade(hex, 0.35), W: '#fff', B: hex, S: shade(hex, -0.25) };
+    const at = (i) => Math.round((i * n) / 8);
+    map.forEach((row, y) => [...row].forEach((k, x) => { c.fillStyle = ink[k]; c.fillRect(at(x), at(y), at(x + 1) - at(x), at(y + 1) - at(y)); }));
+  },
+  // Coloured glass with the light coming through.
+  glass(c, n, hex) {
+    const g = n * 0.05;
+    box(c, g, g, n - g * 2, n - g * 2, n * 0.16);
+    const body = c.createLinearGradient(0, 0, n, n);
+    body.addColorStop(0, shade(hex, 0.5)); body.addColorStop(0.5, hex); body.addColorStop(1, shade(hex, 0.15));
+    c.globalAlpha = 0.62; c.fillStyle = body; c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = shade(hex, colours.dark ? 0.45 : -0.2); c.lineWidth = n * 0.06; c.stroke();
+    c.save(); c.clip(); c.fillStyle = 'rgb(255 255 255 / .38)';
+    c.beginPath(); c.moveTo(n * 0.12, n * 0.62); c.lineTo(n * 0.62, n * 0.12); c.lineTo(n * 0.82, n * 0.12); c.lineTo(n * 0.12, n * 0.82); c.fill(); c.restore();
+  },
+  // A bent tube of light over a dark tile.
+  neon(c, n, hex) {
+    box(c, n * 0.04, n * 0.04, n * 0.92, n * 0.92, n * 0.2); c.fillStyle = shade(hex, -0.78); c.fill();
+    box(c, n * 0.19, n * 0.19, n * 0.62, n * 0.62, n * 0.14);
+    for (const [wide, alpha] of [[0.3, 0.16], [0.2, 0.3], [0.11, 1]]) { c.globalAlpha = alpha; c.strokeStyle = hex; c.lineWidth = n * wide; c.stroke(); }
+    c.globalAlpha = 0.9; c.strokeStyle = shade(hex, 0.75); c.lineWidth = n * 0.04; c.stroke(); c.globalAlpha = 1;
+  },
 };
 export const STYLE_NAMES = Object.keys(STYLES);
 
