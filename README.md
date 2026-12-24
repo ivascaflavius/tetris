@@ -1,10 +1,10 @@
-![Tetris: tiles shattering as four rows clear](art/cover.png)
+![Teracota: tiles shattering as four rows clear](art/cover.png)
 
-# Tetris
+# Teracota
 
-A falling-block game with eight modes, for phones, tablets and computers.
+A falling-tile game with eight modes, for phones, tablets and computers. *Teracotă* is Romanian for the glazed tiles of old stoves.
 
-### [▶ Play it now](https://ivascaflavius.github.io/tetris/)
+### [▶ Play it now](https://ivascaflavius.github.io/teracota/)
 
 Nothing to download and no account. It runs in the browser, and you can install it from there to play offline.
 
@@ -61,8 +61,6 @@ Every push to `main` runs the tests. If they pass and the repository is public, 
 ## Credits
 
 An idea by [Flavius Ivașca](https://github.com/ivascaflavius), expanded and built using AI. The typeface is [Rubik](https://github.com/googlefonts/rubik), under the [SIL Open Font License](fonts/OFL.txt).
-
-A fan project, not connected to or endorsed by The Tetris Company.
 
 ## License
 

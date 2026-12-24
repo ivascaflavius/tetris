@@ -8,7 +8,7 @@
 // tests/release.test.js checks that FILES is complete.
 
 const BUILD = 'dev';
-const PREFIX = 'tetris-'; // other apps share this github.io address, and so the same cache storage
+const PREFIX = 'teracota-'; // other apps share this github.io address, and so the same cache storage
 const CACHE = PREFIX + BUILD;
 
 const FILES = [
@@ -50,9 +50,10 @@ self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })))));
 });
 
+// 'tetris-' is what this game's own caches were called under its first name.
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys()
-    .then((names) => Promise.all(names.filter((name) => name.startsWith(PREFIX) && name !== CACHE).map((name) => caches.delete(name))))
+    .then((names) => Promise.all(names.filter((name) => (name.startsWith(PREFIX) && name !== CACHE) || name.startsWith('tetris-')).map((name) => caches.delete(name))))
     .then(() => self.clients.claim()));
 });
 

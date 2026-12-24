@@ -19,7 +19,7 @@ async function visit({ size: [width, height, touch] = [390, 844, 1], lang = 'en'
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.addInitScript((all) => { if (!sessionStorage.seen) { sessionStorage.seen = 1; for (const [k, v] of Object.entries(all)) localStorage.setItem(`tetris.${k}`, JSON.stringify(v)); } }, { 'settings.v1': { seenHelp: true }, ...saved });
+  await page.addInitScript((all) => { if (!sessionStorage.seen) { sessionStorage.seen = 1; for (const [k, v] of Object.entries(all)) localStorage.setItem(`teracota.${k}`, JSON.stringify(v)); } }, { 'settings.v1': { seenHelp: true }, ...saved });
   await page.goto(server.base + path);
   await page.waitForSelector('.main');
   return { page, context, errors, close: async () => { assert.deepEqual(errors, []); await context.close(); } };
@@ -103,7 +103,7 @@ const path = (x1, y1, x2, y2, n) => Array.from({ length: n + 1 }, (_, i) => [x1 
 // Pausing saves the game, which shows where things are.
 const peek = async (page) => {
   await page.keyboard.press('Escape');
-  const s = await page.evaluate(() => JSON.parse(localStorage.getItem('tetris.game.v1')));
+  const s = await page.evaluate(() => JSON.parse(localStorage.getItem('teracota.game.v1')));
   await page.click('.sheet .end .btn:last-child');
   await page.waitForTimeout(1650);
   return s;
@@ -167,7 +167,7 @@ test('a game left halfway is offered again, and carries on', async () => {
   await page.waitForTimeout(1700);
   for (let i = 0; i < 3; i++) await page.keyboard.press('Space');
   await page.keyboard.press('Escape');
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tetris.game.v1')));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('teracota.game.v1')));
   await page.reload();
   await page.click('.btn.second');
   await page.waitForTimeout(1600);
@@ -229,5 +229,31 @@ test('the title finishes falling even if the menu is redrawn meanwhile', async (
   const soon = await tiles();
   await page.waitForTimeout(1500);
   assert.equal(soon, await tiles());
+  await close();
+});
+
+test('every choice in Settings is still there after a reload', async () => {
+  const { page, close } = await visit({ saved: { 'awards.v1': FULL['awards.v1'] } });
+  const pressed = () => page.$$eval('.sheet [aria-pressed]', (all) => all.map((b) => `${b.textContent} ${b.ariaPressed}`));
+  const settings = () => page.click('.row.small .btn:nth-child(3)');
+  await settings();
+  const first = await pressed();
+  assert.ok(first.includes('Vibration true') && first.includes('Glazed true') && first.includes('Normal true'), 'as they come');
+  for (const label of ['Dark', 'Mute', 'Flat', 'Landing preview', 'Signs on tiles', 'Touch buttons', 'Vibration', 'Fast']) await page.locator('.sheet button').getByText(label, { exact: true }).click();
+  const chosen = await pressed();
+  assert.notDeepEqual(chosen, first);
+  await page.reload();
+  await settings();
+  assert.deepEqual(await pressed(), chosen);
+  await close();
+});
+
+test('what was saved under the old name comes along', async () => {
+  const { page, close } = await visit();
+  await page.evaluate((all) => { localStorage.clear(); for (const [k, v] of Object.entries(all)) localStorage.setItem(`tetris.${k}`, JSON.stringify(v)); }, { ...FULL, 'settings.v1': { seenHelp: true, mode: 'zen' } });
+  await page.reload();
+  assert.ok(await page.getByText('Best: 1,234,567').isVisible());
+  assert.equal(await page.locator('.mode.zen').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tetris.'))), []);
   await close();
 });

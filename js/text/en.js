@@ -4,7 +4,7 @@
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export const en = {
-  title: 'Tetris',
+  title: 'Teracota',
   tagline: 'Eight ways to stack, from calm to explosive.',
   play: 'Play',
   playMode: (mode) => `Play ${mode}`,
@@ -144,6 +144,5 @@ export const en = {
   privacy: 'Your records and settings stay on this device. Nothing is collected or sent.',
   credits: 'The typeface is Rubik, under the SIL Open Font License.',
   license: 'Free and open source, under the MIT license.',
-  trademark: 'A fan project. Not connected to or endorsed by The Tetris Company.',
   version: (v) => `Version ${v}`,
 };

@@ -2,14 +2,29 @@
 // Everything saved in the browser goes through here, under one prefix: other
 // apps share this github.io address and its storage.
 
-const PREFIX = 'tetris.';
+const PREFIX = 'teracota.';
 const DEFAULTS = {
   theme: 'auto', language: null, sound: 80, music: 40, muted: false,
   mode: 'marathon', level: 1, // the last ones picked
   ghost: true, marks: false,
-  buttons: !!globalThis.matchMedia?.('(pointer: coarse)').matches, // touch buttons under the well buzz: true, repeat: 'normal', style: 'glaze',
+  buttons: !!globalThis.matchMedia?.('(pointer: coarse)').matches, // touch buttons under the well
+  buzz: true, repeat: 'normal', style: 'glaze',
   seenHelp: false,
 };
+
+// The game was first published as Tetris, at the same github.io address. What
+// players saved then comes along, once.
+export function bringAlong(storage, from = 'tetris.') {
+  for (const name of ['settings.v1', 'records.v1', 'awards.v1', 'game.v1']) {
+    try {
+      const old = storage.getItem(from + name);
+      if (old === null) continue;
+      if (storage.getItem(PREFIX + name) === null) storage.setItem(PREFIX + name, old);
+      storage.removeItem(from + name); // only reached once it's safely copied
+    } catch (err) { return; }
+  }
+}
+if (globalThis.localStorage) bringAlong(globalThis.localStorage);
 
 export function load(name) {
   try { return JSON.parse(localStorage.getItem(PREFIX + name)); } catch (err) { return null; } // blocked, or damaged

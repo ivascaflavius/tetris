@@ -1,10 +1,10 @@
-# Tetris: specification
+# Teracota: specification
 
 How the game works and why it's built the way it is. For playing it and running the code, see the [README](README.md).
 
 ## 1. Overview
 
-A falling-block game for phones, tablets and computers, in plain HTML, CSS and JavaScript. Eight modes share one set of rules: some are familiar, two (Tide and Cascade) change how the board itself behaves.
+A falling-tile game for phones, tablets and computers, in plain HTML, CSS and JavaScript. Eight modes share one set of rules: some are familiar, two (Tide and Cascade) change how the board itself behaves.
 
 **Principles**
 - One tap from opening it to playing.
@@ -86,6 +86,8 @@ The **Daily** uses the date on the device as its seed. Finishing it on consecuti
 - **Records, Achievements, Settings, How to play, About.** How to play also opens by itself before the first game.
 - Back on Android pauses, resumes, closes a dialog or returns to the menu, whichever fits.
 
+The name is Romanian for the glazed tiles of old stoves (properly *teracotă*), and stays the same in both languages.
+
 English and Romanian. Light, dark and automatic themes.
 
 ## 6. Achievements and tile styles
@@ -122,6 +124,7 @@ Glazed tiles on a wall of big, faint pieces. The wall changes colour with every 
 
 - The rules change the state they're given, and list what happened in `state.events`. The view and the sounds only react to those.
 - The state is plain data, so a saved game is the state as JSON. `restore()` checks it as if a stranger wrote it.
+- The game was first published as Tetris. `bringAlong()` in `js/settings.js` moves what players saved under that name.
 - One canvas covers the screen. The page's own elements say where the board, Hold and Next go, so layout stays in CSS.
 - Three random streams (pieces, sparks, rubble) come from one seed, so how someone plays never changes which pieces they get.
 

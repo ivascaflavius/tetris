@@ -11,7 +11,7 @@ const over = (mode, change, seed) => Object.assign(createGame({ mode, seed }), {
 
 test('a challenge link brings back what went into it', () => {
   const given = { mode: 'marathon', seed: 'k3j9x', level: 7, value: 45210 };
-  const link = challengeLink('https://ivascaflavius.github.io/tetris/?sw#x', given);
+  const link = challengeLink('https://ivascaflavius.github.io/teracota/?sw#x', given);
   assert.deepEqual(readChallenge(new URL(link).search), given);
   const daily = { mode: 'daily', seed: dailySeed('2026-12-24'), level: 1, value: 9 };
   assert.deepEqual(readChallenge(new URL(challengeLink('https://a.b/', daily)).search), daily);

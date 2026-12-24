@@ -3,7 +3,7 @@
 const count = (n, one, many) => (n === 1 ? one : `${n} ${n !== 0 && (n % 100 === 0 || n % 100 > 19) ? 'de ' : ''}${many}`);
 
 export const ro = {
-  title: 'Tetris',
+  title: 'Teracota',
   tagline: 'Opt feluri de a stivui, de la calm la exploziv.',
   play: 'Joacă',
   playMode: (mode) => `Joacă ${mode}`,
@@ -143,6 +143,5 @@ export const ro = {
   privacy: 'Recordurile și setările rămân pe acest dispozitiv. Nu se colectează și nu se trimite nimic.',
   credits: 'Fontul este Rubik, sub licența SIL Open Font License.',
   license: 'Gratuit și open source, sub licența MIT.',
-  trademark: 'Un proiect făcut din pasiune, fără legătură cu The Tetris Company.',
   version: (v) => `Versiunea ${v}`,
 };

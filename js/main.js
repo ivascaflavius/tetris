@@ -20,7 +20,7 @@ import { playSound, setMusic, setPace, startAudio, updateSound } from './audio.j
 import * as Updates from './updates.js';
 
 const PROFILE = 'https://github.com/ivascaflavius';
-const REPOSITORY = `${PROFILE}/tetris`;
+const REPOSITORY = `${PROFILE}/teracota`;
 const { MODES } = Rules;
 
 const app = document.getElementById('app');
@@ -365,7 +365,7 @@ const dialogs = {
   },
   about: () => ({
     title: T.about,
-    body: [h('p', {}, T.author), h('div', { class: 'row' }, link(T.profile, PROFILE), link(T.source, REPOSITORY)), h('p', {}, T.privacy), h('p', {}, T.credits), h('p', {}, T.license), h('p', {}, T.trademark), h('p', { class: 'soft' }, T.version(APP_VERSION))],
+    body: [h('p', {}, T.author), h('div', { class: 'row' }, link(T.profile, PROFILE), link(T.source, REPOSITORY)), h('p', {}, T.privacy), h('p', {}, T.credits), h('p', {}, T.license), h('p', { class: 'soft' }, T.version(APP_VERSION))],
   }),
   install: () => ({ title: T.install, body: [h('p', {}, T.installApple)] }),
   tabs: () => ({ title: T.update, body: [h('p', {}, T.otherTab)] }),
