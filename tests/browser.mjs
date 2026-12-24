@@ -221,3 +221,13 @@ test('reduced motion plays the same, and an idle menu draws nothing', async () =
   await page.waitForSelector('.big');
   await close();
 });
+
+test('the title finishes falling even if the menu is redrawn meanwhile', async () => {
+  const { page, close } = await visit();
+  const tiles = () => page.evaluate(() => { const c = document.querySelector('.title'); const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height); let n = 0; for (let i = 3; i < data.length; i += 4) n += data[i] > 0; return n; });
+  for (let i = 0; i < 6; i++) { await page.click(i % 2 ? '.mode.zen' : '.mode.blitz'); await page.waitForTimeout(200); }
+  const soon = await tiles();
+  await page.waitForTimeout(1500);
+  assert.equal(soon, await tiles());
+  await close();
+});

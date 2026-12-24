@@ -11,6 +11,7 @@ const WORD = [['T', 'I'], ['E', 'L'], ['T', 'S'], ['R', 'T'], ['I', 'O'], ['S', 
 const WIDE = WORD.reduce((n, [l]) => n + LETTERS[l][0].length + 1, -1);
 const TALL = 5;
 let shown = false;
+let start = null; // kept, so a menu redrawn halfway carries on instead of starting over
 
 // Falls into place the first time, column by column, then stands still.
 export function drawTitle(canvas, look, calm) {
@@ -21,7 +22,7 @@ export function drawTitle(canvas, look, calm) {
   canvas.width = box.width * dots; canvas.height = box.height * dots;
   const c = canvas.getContext('2d');
   const left = (box.width - cell * WIDE) / 2, top = (box.height - cell * TALL) / 2;
-  const start = performance.now();
+  start ??= performance.now();
   const frame = (at) => {
     if (!canvas.isConnected) return;
     c.setTransform(dots, 0, 0, dots, 0, 0);
