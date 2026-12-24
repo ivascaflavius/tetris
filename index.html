@@ -1,186 +1,28 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tetris Game</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tetris</title>
+  <meta name="description" content="The falling-block classic with eight ways to play, from a calm Zen game to exploding Cascades.">
+  <meta property="og:title" content="Tetris">
+  <meta property="og:description" content="The falling-block classic with eight ways to play, from a calm Zen game to exploding Cascades.">
+  <meta property="og:image" content="https://ivascaflavius.github.io/tetris/icons/icon-512.png">
+  <meta property="og:url" content="https://ivascaflavius.github.io/tetris/">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#121a31">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="Tetris">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <header class="header">
-            <h1 class="title">TETRIS</h1>
-            <p class="subtitle">Classic Block-Stacking Game</p>
-        </header>
-
-        <main class="game-container">
-            <!-- Left Panel - Info -->
-            <div class="left-panel">
-                <!-- Compact Stats Bar -->
-                <div class="compact-stats">
-                    <div class="compact-stat-item">
-                        <span class="compact-stat-label">Score</span>
-                        <div class="compact-stat-value" id="score">0</div>
-                    </div>
-                    <div class="compact-stat-item">
-                        <span class="compact-stat-label">Level</span>
-                        <div class="compact-stat-value" id="level">1</div>
-                    </div>
-                    <div class="compact-stat-item">
-                        <span class="compact-stat-label">Lines</span>
-                        <div class="compact-stat-value" id="lines">0</div>
-                    </div>
-                </div>
-
-                <!-- Icon Controls -->
-                <div class="icon-controls-vertical">
-                    <button id="playBtn" class="icon-btn play-icon" title="Play (Start)">
-                        <span>▶</span>
-                    </button>
-                    <button id="pauseBtn" class="icon-btn pause-icon" title="Pause (P)" disabled>
-                        <span>⏸</span>
-                    </button>
-                    <button id="restartGameBtn" class="icon-btn restart-icon" title="Restart">
-                        <span>⟲</span>
-                    </button>
-                </div>
-
-                <!-- Next Piece -->
-                <div class="info-box">
-                    <h3 class="info-title">Next Piece</h3>
-                    <canvas id="nextCanvas" width="120" height="120"></canvas>
-                </div>
-            </div>
-
-            <!-- Main Game Area -->
-            <div class="game-area">
-                <canvas id="gameCanvas" width="300" height="600"></canvas>
-                <div id="gameOver" class="game-over-overlay" style="display: none;">
-                    <div class="game-over-content">
-                        <h2>GAME OVER</h2>
-                        <p>Final Score: <span id="finalScore">0</span></p>
-                        <button id="playAgainBtn" class="btn btn-primary">PLAY AGAIN</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right Panel - Stats -->
-            <div class="right-panel">
-                <div class="stats-box">
-                    <h3 class="info-title">Game Stats</h3>
-                    <div class="stat-item">
-                        <span class="stat-label">Pieces Placed:</span>
-                        <span class="stat-value" id="piecesPlaced">0</span>
-                    </div>
-                    <div class="stat-item">
-                        <span class="stat-label">Lines Cleared:</span>
-                        <span class="stat-value" id="linesCleared">0</span>
-                    </div>
-                    <div class="stat-item">
-                        <span class="stat-label">Time Played:</span>
-                        <span class="stat-value" id="timePlayed">00:00</span>
-                    </div>
-                </div>
-
-                <div class="info-box">
-                    <h3 class="info-title">Piece Types</h3>
-                    <div class="piece-guide">
-                        <div class="piece-item">
-                            <div class="mini-piece" style="background: linear-gradient(135deg, #FF6B6B, #FF5252);"></div>
-                            <span>I-Piece</span>
-                        </div>
-                        <div class="piece-item">
-                            <div class="mini-piece" style="background: linear-gradient(135deg, #4ECDC4, #45B7AA);"></div>
-                            <span>O-Piece</span>
-                        </div>
-                        <div class="piece-item">
-                            <div class="mini-piece" style="background: linear-gradient(135deg, #95E1D3, #7DD3C0);"></div>
-                            <span>T-Piece</span>
-                        </div>
-                        <div class="piece-item">
-                            <div class="mini-piece" style="background: linear-gradient(135deg, #FFB347, #FF9800);"></div>
-                            <span>L-Piece</span>
-                        </div>
-                        <div class="piece-item">
-                            <div class="mini-piece" style="background: linear-gradient(135deg, #98D8C8, #7ECCC8);"></div>
-                            <span>J-Piece</span>
-                        </div>
-                        <div class="piece-item">
-                            <div class="mini-piece" style="background: linear-gradient(135deg, #F7DC6F, #F1C40F);"></div>
-                            <span>S-Piece</span>
-                        </div>
-                        <div class="piece-item">
-                            <div class="mini-piece" style="background: linear-gradient(135deg, #BB8FCE, #AF7AC5);"></div>
-                            <span>Z-Piece</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="info-box">
-                    <h3 class="info-title">Keyboard</h3>
-                    <div class="keyboard-guide">
-                        <div class="key-item">
-                            <span class="key-symbol">←</span>
-                            <span class="key-label">Left</span>
-                        </div>
-                        <div class="key-item">
-                            <span class="key-symbol">→</span>
-                            <span class="key-label">Right</span>
-                        </div>
-                        <div class="key-item">
-                            <span class="key-symbol">↑</span>
-                            <span class="key-label">Rotate</span>
-                        </div>
-                        <div class="key-item">
-                            <span class="key-symbol">↓</span>
-                            <span class="key-label">Drop</span>
-                        </div>
-                        <div class="key-item">
-                            <span class="key-symbol">⎵</span>
-                            <span class="key-label">Hard Drop</span>
-                        </div>
-                        <div class="key-item">
-                            <span class="key-symbol">P</span>
-                            <span class="key-label">Pause</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </main>
-
-            <p>Created with HTML5, CSS3 & JavaScript · Enjoy the game!</p>
-    </div>
-
-    <!-- Audio Elements -->
-    <audio id="moveSound" preload="auto">
-        <source src="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQIAAAAAAAA=" type="audio/wav">
-    </audio>
-    <audio id="rotateSound" preload="auto">
-        <source src="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQIAAAAAAAA=" type="audio/wav">
-    </audio>
-    <audio id="dropSound" preload="auto">
-        <source src="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQIAAAAAAAA=" type="audio/wav">
-    </audio>
-    <audio id="lineSound" preload="auto">
-        <source src="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQIAAAAAAAA=" type="audio/wav">
-    </audio>
-    <audio id="gameOverSound" preload="auto">
-        <source src="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQIAAAAAAAA=" type="audio/wav">
-    </audio>
-
-    <!-- Confirmation Dialog -->
-    <div id="confirmDialog" class="confirm-overlay" style="display: none;">
-        <div class="confirm-content">
-            <h3>Are you sure?</h3>
-            <p id="confirmMessage">Are you sure you want to restart the game?</p>
-            <div class="confirm-buttons">
-                <button id="confirmYesBtn" class="btn btn-primary">YES</button>
-                <button id="confirmNoBtn" class="btn btn-secondary">NO</button>
-            </div>
-        </div>
-    </div>
-
-    <script src="game.js"></script>
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <main id="app"></main>
+  <div id="overlay"></div>
+  <noscript>Tetris needs JavaScript.</noscript>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
-

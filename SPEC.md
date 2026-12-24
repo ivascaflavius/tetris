@@ -1,0 +1,110 @@
+# Tetris: specification
+
+How the game works and why it's built the way it is. For playing it and running the code, see the [README](README.md).
+
+## 1. Overview
+
+A falling-block game for phones, tablets and computers, in plain HTML, CSS and JavaScript. Eight modes share one set of rules: some are familiar, two (Tide and Cascade) change how the board itself behaves.
+
+**Principles**
+- One tap from opening it to playing.
+- As good with a thumb as with a keyboard or a mouse.
+- Every result can be repeated: the same seed always gives the same pieces.
+- No accounts, no server, nothing collected. A static site on GitHub Pages that works offline.
+
+## 2. Rules
+
+The board is 10 wide and 20 high, with 4 hidden rows above it.
+
+| Rule | How it works |
+|---|---|
+| **Pieces** | Seven kinds, dealt in shuffled sets of seven, so none stays away for more than 12 pieces. Five are shown ahead where there's room. |
+| **Rotation** | Both ways, with the standard wall kicks: a piece that doesn't fit tries four nearby places. |
+| **Hold** | Once per piece. |
+| **Locking** | 0.5 seconds after landing. Moving or turning restarts it, at most 15 times until the piece falls lower. |
+| **Game over** | A new piece has no room, a piece locks wholly above the top, or rubble pushes tiles out. |
+
+### Scoring
+
+Multiplied by the level.
+
+| | 1 line | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Plain | 100 | 300 | 500 | 800 |
+| Small spin | 200 | 400 | 600 | |
+| Spin | 800 | 1200 | 1600 | |
+
+- A **spin** is a T turned into a place where three of the four corners around its middle are taken. Without lines it's worth 400, or 100 for a small one.
+- Two four-line clears or spins in a row (nothing plain between) are worth half as much again.
+- **Combo:** 50 more for each piece in a row that clears something.
+- **Empty board:** 2000.
+- Dragging down gives 1 per row, dropping 2. These aren't multiplied.
+
+## 3. Modes
+
+| Mode | Goal | Record |
+|---|---|---|
+| **Marathon** | Last as long as possible. A level every 10 lines, up to 20. Can start at 1 to 15 | Score |
+| **Sprint** | 40 lines | Time |
+| **Blitz** | Two minutes, with levels | Score |
+| **Dig** | Clear ten rows of rubble, each with one gap | Time |
+| **Tide** | Rubble rises under the stack: every 7 seconds at first, down to 2. It comes in when a piece lands, and every line cleared holds back one row | Time survived |
+| **Cascade** | Tiles are loose, and sparks explode | Score |
+| **Zen** | Never speeds up or ends. A full board is wiped | Lines |
+| **Daily** | 75 pieces, the same for everyone that day | Score |
+
+A Sprint or Dig that tops out has no time.
+
+**Cascade** in detail: about one piece in three carries a spark on one tile. Clearing a row with a spark also takes the eight tiles around it, and sparks caught in that go off too. Then everything left falls. Tiles of one colour that touch stay together. Rows completed by the fall clear as well, worth ×2, ×3 and so on.
+
+## 4. Controls
+
+| | Touch | Mouse | Keyboard |
+|---|---|---|---|
+| Move | Drag sideways | Move over the board | ← → or A D |
+| Down | Drag down | | ↓ or S |
+| Rotate | Tap the right or left half | Right-click, wheel | ↑ X W, and Z Ctrl |
+| Drop | Flick down | Click | Space |
+| Hold | Swipe up, or tap Hold | Click Hold | C or Shift |
+| Pause | Button | Button | P or Esc |
+
+- **Touch buttons** under or beside the board are on by default on touch screens. Gestures work with or without them.
+- A finger still pulling down when a piece lands doesn't push the next one.
+- Mouse aiming stops as soon as a key is used, so a nudged mouse never spoils a keyboard game.
+- How soon a held key repeats has three settings.
+
+## 5. Screens
+
+- **Menu:** pick a mode, then Play. A game left halfway is saved after pausing or leaving, and offered as Continue.
+- **Playing:** Hold, the numbers that matter in this mode, the board, Next. They sit beside the board or above it, whichever leaves room for bigger tiles.
+- **Pause:** when asked, and when the page is hidden. Not on `blur`, which also fires for a select or the developer tools. Resuming counts down from three.
+- **Result, Records, Settings, How to play, About.** How to play also opens by itself before the first game.
+- Back on Android pauses, resumes, closes a dialog or returns to the menu, whichever fits.
+
+English and Romanian. Light, dark and automatic themes.
+
+## 6. Code
+
+| File | What's in it |
+|---|---|
+| `js/rules.js` | The whole game, without screen, clock or `Math.random()` |
+| `js/bot.js` | A computer player, for the tests |
+| `js/session.js` | The loop: input, time, drawing |
+| `js/input.js` | Touch, mouse and keys, turned into the same few actions |
+| `js/view.js`, `js/tiles.js` | The canvas, and what a tile looks like |
+| `js/records.js` | Best results and totals |
+| `js/main.js`, `js/dom.js` | Screens and dialogs |
+| `js/text.js`, `js/text/` | All wording |
+| `js/audio.js`, `js/phone.js`, `js/navigation.js`, `js/updates.js`, `sw.js` | Sound, screen lock, Back, updates and offline |
+
+- The rules change the state they're given, and list what happened in `state.events`. The view and the sounds only react to those.
+- The state is plain data, so a saved game is the state as JSON. `restore()` checks it as if a stranger wrote it.
+- One canvas covers the screen. The page's own elements say where the board, Hold and Next go, so layout stays in CSS.
+- Three random streams (pieces, sparks, rubble) come from one seed, so how someone plays never changes which pieces they get.
+
+## 7. Planned
+
+1. Look, motion and sound.
+2. Challenge links.
+3. Achievements and block styles.
+4. Cover art and browser tests.
