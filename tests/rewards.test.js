@@ -58,3 +58,25 @@ test('every achievement and style has its words, and every style can be reached'
   assert.deepEqual(unlocked({}), ['glaze']);
   assert.deepEqual(openAwards({ line: '2026-12-24', nope: 'x', quad: 3 }), { line: '2026-12-24' });
 });
+
+test('a Daily that runs past midnight counts for the day it began', () => {
+  let r = openRecords();
+  const finish = (day, date, more = {}) => { r = addRun(r, over('daily', { score: 100, ...more }, dailySeed(day)), date).records; };
+  finish('2026-12-30', '2026-12-30');
+  finish('2026-12-31', '2027-01-01');
+  assert.deepEqual(r.daily, { date: '2026-12-31', best: 100, streak: 2 });
+  finish('2027-01-01', '2027-01-01');
+  assert.equal(r.daily.streak, 3, 'and the new day still has its own');
+  finish('2026-12-31', '2027-01-01', { score: 900 });
+  assert.deepEqual(r.daily, { date: '2027-01-01', best: 100, streak: 3 }, 'an earlier day changes nothing after that');
+});
+
+test('a challenge from an earlier day cannot mend a streak', () => {
+  let r = openRecords();
+  const finish = (day, date, more = {}) => { r = addRun(r, over('daily', { score: 100, ...more }, dailySeed(day)), date).records; };
+  finish('2026-12-22', '2026-12-22');
+  finish('2026-12-23', '2026-12-24', { beat: 50 });
+  assert.equal(streakOn(r, '2026-12-24'), 0);
+  finish('2026-12-24', '2026-12-24', { beat: 50 });
+  assert.equal(r.daily.streak, 1, "today's own still counts");
+});

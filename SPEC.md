@@ -59,7 +59,7 @@ A Sprint or Dig that tops out has no time.
 
 A **challenge** is a link holding the mode, the seed and a result to beat. Whoever opens it gets the same pieces, and can try again as often as they like. Nothing in the link is trusted, and it leaves the address once read. Results are taken at their word: without a server there's no way to check them.
 
-The **Daily** uses the date on the device as its seed. Finishing it on consecutive days builds a streak.
+The **Daily** uses the date on the device as its seed. Finishing it on consecutive days builds a streak. A game counts for the day it began, even when it ends after midnight. A challenge counts only on its own day.
 
 ## 4. Controls
 
