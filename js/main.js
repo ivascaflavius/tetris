@@ -8,11 +8,13 @@ import * as Rules from './rules.js';
 import { createSession } from './session.js';
 import { createView } from './view.js';
 import { readColours } from './tiles.js';
+import { showBackdrop } from './backdrop.js';
+import { drawTitle, pieceIcon } from './title.js';
 import { addRun, bestOf, openRecords } from './records.js';
 import { button, choices, clock, h, icon, link, toggle } from './dom.js';
 import { createNavigation } from './navigation.js';
 import { keepAwake, preventAccidents, watchTouches } from './phone.js';
-import { playSound, setMusic, startAudio, updateSound } from './audio.js';
+import { playSound, setMusic, setPace, startAudio, updateSound } from './audio.js';
 import * as Updates from './updates.js';
 
 const PROFILE = 'https://github.com/ivascaflavius';
@@ -33,13 +35,24 @@ let hud = {};
 let records = openRecords(load('records.v1'));
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const view = createView(stage, { look: () => getSettings(), calm: () => still.matches });
+const view = createView(stage, { look: () => getSettings(), calm: () => still.matches, words });
 
 const name = (mode) => T.modes[mode][0];
 const numbers = new Intl.NumberFormat(language);
 const showValue = (mode, value) => ({ score: () => numbers.format(value), lines: () => T.lines(value), time: () => clock(value, true), survive: () => clock(value, true) })[MODES[mode].best]();
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const buzz = (ms) => { if (getSettings().buzz) navigator.vibrate?.(ms); };
+
+// What's called out over the board.
+function words(e) {
+  const c = T.calls;
+  if (e.type === 'level') return { text: c.level(e.level) };
+  const points = `+${numbers.format(e.points)}`;
+  if (e.type === 'spin') return { text: c.spin, note: points };
+  const text = e.perfect ? c.perfect : e.chain > 1 ? c.chain(e.chain) : e.spin ? c.spinLines(e.n) : [null, null, c.double, c.triple][e.n] ?? (e.n >= 4 ? c.quad : null);
+  const extra = [e.b2b && c.b2b, e.combo > 1 && c.combo(e.combo)].filter(Boolean).join(' · ');
+  return { text: text || extra || null, note: text && extra ? `${extra}  ${points}` : points };
+}
 
 // ---------- Playing ----------
 
@@ -54,20 +67,31 @@ function play(state) {
   save('game.v1', null);
   screen = 'play'; dialog = null; under = null;
   hud = { mode: state.mode };
+  view.reset();
+  setPace(state.level, state.mode === 'zen');
   render();
+  showBackdrop(state.level);
   session = createSession({ state, surface: app.firstChild, view, onEvents, onFrame: showNumbers, countdown });
   showNumbers(state);
   if (getSettings().seenHelp) session.start();
   else { session.redraw(); open('help'); }
 }
 
-function countdown(n) { hud.countdown.textContent = n > 0 ? n : ''; }
+function countdown(n) {
+  hud.countdown.textContent = n > 0 ? n : '';
+  if (n > 0) playSound('count');
+}
 
 function onEvents(events, state) {
   for (const e of events) {
-    if (e.type === 'move' || e.type === 'rotate') playSound('tap');
-    if (e.type === 'hard') buzz(12);
-    if (e.type === 'clear') { playSound('good'); buzz(e.n >= 4 ? 60 : 25); }
+    if (e.type === 'move') playSound('move');
+    if (e.type === 'rotate') playSound(e.spin ? 'spin' : 'rotate');
+    if (e.type === 'land') playSound('land');
+    if (e.type === 'hold') playSound('hold');
+    if (e.type === 'tide') playSound('tide');
+    if (e.type === 'hard') { playSound('drop'); buzz(12); }
+    if (e.type === 'clear') { playSound('clear', { n: e.n, combo: e.combo + e.chain - 1 }); if (e.sparks) playSound('blast'); buzz(e.n >= 4 || e.sparks ? 60 : 25); }
+    if (e.type === 'level') { playSound('level'); setPace(e.level); showBackdrop(e.level); }
     if (e.type === 'over') finish(state);
   }
 }
@@ -79,8 +103,9 @@ function finish(state) {
   save('records.v1', records);
   save('game.v1', null);
   result = { ...run, before, state };
-  playSound(state.won ? 'good' : 'bad');
-  setTimeout(() => { if (screen === 'play' && result?.state === state) open('result'); }, 900);
+  playSound(state.won ? 'win' : 'bad');
+  setMusic(false);
+  setTimeout(() => { if (screen === 'play' && result?.state === state) open('result'); }, 1100);
 }
 
 // A game left halfway is kept, and offered again on the menu.
@@ -149,15 +174,16 @@ function layout() {
 
 // ---------- Screens ----------
 
+const ICONS = { marathon: 'J', sprint: 'L', blitz: 'S', dig: 'G', tide: 'O', cascade: 'I', zen: 'T', daily: 'Z' };
 function menuScreen() {
   const { mode, level } = getSettings();
   const saved = kept();
   return [
-    h('header', {}, h('h1', {}, T.title), h('p', { class: 'soft' }, T.tagline)),
+    h('header', {}, h('h1', {}, h('canvas', { class: 'title', role: 'img', 'aria-label': T.title })), h('p', { class: 'soft' }, T.tagline)),
     h('div', { class: 'modes', role: 'group' }, Object.keys(MODES).map((id) => {
       const best = bestOf(records, id);
       const el = h('button', { type: 'button', class: `mode ${id}`, onclick: () => { saveSettings({ mode: id }); render(); } },
-        h('b', {}, name(id)), h('span', {}, T.modes[id][1]), best !== null && h('small', {}, T.best(showValue(id, best))));
+        h('b', {}, name(id), pieceIcon(ICONS[id], getSettings())), h('span', {}, T.modes[id][1]), best !== null && h('small', {}, T.best(showValue(id, best))));
       el.setAttribute('aria-pressed', String(id === mode));
       return el;
     })),
@@ -287,6 +313,8 @@ function render() {
   const buttons = [...(dialog ? overlay : app).querySelectorAll('button, a')];
   if (screen === 'menu' || dialog) (buttons.find((b) => b.textContent === focused) || (dialog && buttons.at(-1)))?.focus({ preventScroll: true });
   const playing = screen === 'play' && !dialog && !result;
+  const title = document.querySelector('.title');
+  if (title) drawTitle(title, getSettings(), still.matches);
   keepAwake(playing ? 5 : 0);
   setMusic(playing);
   navigation.refresh();
@@ -294,7 +322,7 @@ function render() {
 }
 
 function go(next) {
-  if (next === 'menu' && session) { keep(); session.end(); session = null; view.clear(); }
+  if (next === 'menu' && session) { keep(); session.end(); session = null; view.clear(); showBackdrop(1); }
   screen = next; dialog = null; under = null;
   render();
 }
@@ -315,6 +343,7 @@ function applyTheme() {
   if (theme === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
   readColours();
+  showBackdrop(session?.state.level || 1);
   session?.redraw();
 }
 
@@ -329,7 +358,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme
 preventAccidents();
 watchTouches();
 startAudio();
-window.addEventListener('resize', layout);
+window.addEventListener('resize', () => { showBackdrop(session?.state.level || 1); layout(); if (screen === 'menu') render(); });
 // Not on 'blur', which also fires for a select, the developer tools or a
 // click on another window.
 document.addEventListener('visibilitychange', () => {

@@ -83,7 +83,18 @@ A Sprint or Dig that tops out has no time.
 
 English and Romanian. Light, dark and automatic themes.
 
-## 6. Code
+## 6. Look, motion and sound
+
+Glazed tiles on a wall of big, faint pieces. The wall changes colour with every level.
+
+- **Motion follows the rules and never delays them.** The next piece is already falling while the cleared row shatters. Rows above hang for a tenth of a second, then drop. Only Cascade waits, because there the fall decides what clears next.
+- Dropping leaves a streak and nudges the board. Four lines, sparks and spins add rings and a bigger push.
+- What happened is called out over the board: Double, Quad, Spin, Combo, Back to back, Chain, Level.
+- The top of the board glows red when the stack is within five rows of it.
+- **Reduced motion** keeps the flashes and the words, and leaves out shaking, flying and sliding.
+- All sound is made in the browser. Music plays only during a game, gets faster with the level and fuller from level 6. Zen has its own slower, thinner version.
+
+## 7. Code
 
 | File | What's in it |
 |---|---|
@@ -92,6 +103,7 @@ English and Romanian. Light, dark and automatic themes.
 | `js/session.js` | The loop: input, time, drawing |
 | `js/input.js` | Touch, mouse and keys, turned into the same few actions |
 | `js/view.js`, `js/tiles.js` | The canvas, and what a tile looks like |
+| `js/effects.js`, `js/backdrop.js`, `js/title.js` | What flies and flashes, the wall behind, the name on the menu |
 | `js/records.js` | Best results and totals |
 | `js/main.js`, `js/dom.js` | Screens and dialogs |
 | `js/text.js`, `js/text/` | All wording |
@@ -102,9 +114,8 @@ English and Romanian. Light, dark and automatic themes.
 - One canvas covers the screen. The page's own elements say where the board, Hold and Next go, so layout stays in CSS.
 - Three random streams (pieces, sparks, rubble) come from one seed, so how someone plays never changes which pieces they get.
 
-## 7. Planned
+## 8. Planned
 
-1. Look, motion and sound.
-2. Challenge links.
-3. Achievements and block styles.
-4. Cover art and browser tests.
+1. Challenge links.
+2. Achievements and block styles.
+3. Cover art and browser tests.

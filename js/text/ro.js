@@ -41,6 +41,10 @@ export const ro = {
   well: 'Tabla de joc',
   acts: { left: 'Stânga', right: 'Dreapta', soft: 'Jos', ccw: 'Rotește la stânga', cw: 'Rotește la dreapta', drop: 'Lasă să cadă' },
   stats: { score: 'Scor', level: 'Nivel', lines: 'Linii', time: 'Timp', left: 'Linii rămase', rubble: 'Moloz rămas', pieces: 'Piese rămase', combo: 'Cea mai lungă serie', chain: 'Cel mai lung lanț', quads: 'Câte patru', spins: 'Răsuciri', sparks: 'Scântei', games: 'Jocuri', placed: 'Piese' },
+  calls: {
+    double: 'Două!', triple: 'Trei!', quad: 'Patru!', spin: 'Răsucire', spinLines: (n) => `Răsucire ×${n}`,
+    perfect: 'Tablă goală!', b2b: 'Încă una mare', combo: (n) => `Seria ${n}`, chain: (n) => `Lanț ×${n}`, level: (n) => `Nivelul ${n}`,
+  },
   startLevel: 'Începe de la nivelul',
   modes: {
     marathon: ['Maraton', 'Mai repede la fiecare zece linii. Cât reziști?'],

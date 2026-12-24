@@ -42,6 +42,10 @@ export const en = {
   well: 'Playing field',
   acts: { left: 'Left', right: 'Right', soft: 'Down', ccw: 'Rotate left', cw: 'Rotate right', drop: 'Drop' },
   stats: { score: 'Score', level: 'Level', lines: 'Lines', time: 'Time', left: 'Lines left', rubble: 'Rubble left', pieces: 'Pieces left', combo: 'Best combo', chain: 'Best chain', quads: 'Quads', spins: 'Spins', sparks: 'Sparks', games: 'Games', placed: 'Pieces' },
+  calls: {
+    double: 'Double', triple: 'Triple', quad: 'Quad!', spin: 'Spin', spinLines: (n) => `Spin ×${n}`,
+    perfect: 'Empty board!', b2b: 'Back to back', combo: (n) => `Combo ${n}`, chain: (n) => `Chain ×${n}`, level: (n) => `Level ${n}`,
+  },
   startLevel: 'Start at level',
   modes: {
     marathon: ['Marathon', 'Faster every ten lines. How long can you last?'],

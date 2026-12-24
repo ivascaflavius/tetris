@@ -101,6 +101,10 @@ export function tile(cell, size, dots, { style = 'glaze', marks = false } = {}) 
 
 // A whole piece in the middle of a box, for Hold and Next.
 export function drawPiece(ctx, { type, spark = -1 }, x, y, w, h, size, dots, look, alpha = 1) {
+  if (type === 'G') { // rubble has no shape of its own: a short row with a gap
+    [0, 1, 3].forEach((cx) => ctx.drawImage(tile('G', size, dots, look), x + cx * size, y + (h - size) / 2, size, size));
+    return;
+  }
   const n = sizeOf(type);
   const rows = type === 'O' || n === 3 ? 2 : 1;
   const left = x + (w - n * size) / 2;

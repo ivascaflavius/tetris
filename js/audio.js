@@ -5,7 +5,6 @@
 
 import { getSettings } from './settings.js';
 
-const STEP = 0.3; // seconds between the beats of the music
 const AHEAD = 0.7; // how far ahead notes are planned, so a busy page never makes it stumble
 const FADE = 0.4;
 const REPEAT = 0.05; // the same effect again sooner than this only adds loudness
@@ -57,38 +56,95 @@ function tone(out, freq, { at = ctx.currentTime, to = freq, type = 'triangle', g
   osc.stop(at + long + 0.05);
 }
 
+// A short breath of noise, for knocks and bangs.
+let hiss = null;
+function noise({ gain = 0.3, long = 0.1, low = 900, to = 200 }) {
+  if (!hiss) {
+    hiss = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
+    const data = hiss.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const at = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  const filter = ctx.createBiquadFilter();
+  const env = ctx.createGain();
+  src.buffer = hiss;
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(low, at);
+  filter.frequency.exponentialRampToValueAtTime(to, at + long);
+  env.gain.setValueAtTime(gain, at);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + long);
+  src.connect(filter).connect(env).connect(effects);
+  src.start(at, Math.random() * 0.2, long);
+}
+
+const SCALE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 1047, 1175]; // no two of these clash
+const note = (i) => SCALE[Math.min(SCALE.length - 1, Math.max(0, i))];
+const run = (notes, gap, props) => notes.forEach((i, n) => tone(effects, note(i), { at: ctx.currentTime + n * gap, ...props }));
+const vary = () => 0.95 + Math.random() * 0.1;
+
 const SOUNDS = {
-  tap: () => tone(effects, 520, { to: 390, gain: 0.25, long: 0.09 }),
-  good: () => [523, 659, 784].forEach((freq, i) => tone(effects, freq, { at: ctx.currentTime + i * 0.08, long: 0.3 })),
-  bad: () => tone(effects, 240, { to: 110, long: 0.35 }),
+  tap: () => tone(effects, 520, { to: 390, gain: 0.2, long: 0.08 }),
+  move: () => tone(effects, 330 * vary(), { to: 280, gain: 0.07, long: 0.04 }),
+  rotate: () => tone(effects, 440 * vary(), { to: 560, gain: 0.09, long: 0.06 }),
+  land: () => tone(effects, 150, { to: 100, gain: 0.12, long: 0.07 }),
+  drop: () => { noise({ gain: 0.3, long: 0.09 }); tone(effects, 140 * vary(), { to: 55, gain: 0.4, long: 0.13, type: 'sine' }); },
+  hold: () => run([2, 4], 0.05, { gain: 0.13, long: 0.1 }),
+  // Longer and brighter for more lines, and a step higher for each in a combo.
+  clear: ({ n = 1, combo = 0 } = {}) => {
+    run([0, 2, 4, 5, 7].slice(0, Math.min(n, 4) + 1).map((i) => i + Math.min(combo, 5)), 0.055, { gain: 0.2, long: 0.28 });
+    noise({ gain: 0.1 + n * 0.04, long: 0.16 + n * 0.05, low: 3500, to: 600 });
+    if (n >= 4) tone(effects, 98, { to: 49, gain: 0.4, long: 0.5, type: 'sine' });
+  },
+  spin: () => run([4, 6, 9], 0.05, { gain: 0.16, long: 0.2, type: 'sine' }),
+  blast: () => { noise({ gain: 0.45, long: 0.35, low: 2200, to: 90 }); tone(effects, 110, { to: 36, gain: 0.45, long: 0.4, type: 'sine' }); },
+  tide: () => tone(effects, 98, { to: 124, gain: 0.2, long: 0.25, type: 'sine' }),
+  level: () => run([0, 3, 5, 8], 0.07, { gain: 0.2, long: 0.3 }),
+  count: () => tone(effects, 392, { gain: 0.14, long: 0.09 }),
+  good: () => run([5, 7, 8], 0.08, { gain: 0.25, long: 0.3 }),
+  win: () => run([0, 2, 3, 5, 7, 8, 10], 0.085, { gain: 0.24, long: 0.45 }),
+  bad: () => run([4, 3, 1, 0], 0.13, { gain: 0.2, long: 0.35 }),
 };
 
-export function playSound(name) {
+export function playSound(name, detail) {
   const { muted, sound } = getSettings();
   if (!touched || muted || !sound || document.hidden || !start()) return;
   if (ctx.currentTime - last[name] < REPEAT) return;
   last[name] = ctx.currentTime;
   effects.gain.value = sound / 100;
-  SOUNDS[name]();
+  SOUNDS[name](detail);
   if (!timer) sleepSoon();
 }
 
-// What sounds on each beat. Four chords, and a tune from notes that fit all of
-// them. The tune's length doesn't divide the chords', so it takes a while to
-// come round again. Pure, so it can be tested.
-const BASS = [131, 98, 110, 87.3];
-const TUNE = [523, 0, 659, 0, 784, 659, 0, 587, 0, 440, 0, 523, 0];
-export function beat(n) {
+// What sounds on each beat. Four chords under a tune in the pentatonic scale of
+// A minor, whose length doesn't divide the chords', so it takes minutes to come
+// round again. `drive` (0 to 2) adds parts as a game heats up. Pure, so it can
+// be tested.
+const BASS = [110, 87.3, 130.8, 98];
+const FIFTH = [164.8, 130.8, 196, 146.8];
+const TUNE = [440, 0, 523, 587, 0, 659, 0, 523, 0, 0, 392, 440, 0, 587, 0, 523, 0, 440, 392, 0, 330, 0, 0, 392, 0, 440, 0];
+export function beat(n, drive = 1) {
   const notes = [];
-  if (n % 4 === 0) notes.push({ freq: BASS[Math.floor(n / 8) % 4], long: 1.1, gain: 0.3 });
-  if (TUNE[n % TUNE.length]) notes.push({ freq: TUNE[n % TUNE.length], long: 0.6, gain: 0.12 });
+  const chord = Math.floor(n / 8) % 4;
+  if (n % 4 === 0) notes.push({ freq: BASS[chord], long: 0.9, gain: 0.24 });
+  if (drive > 0 && n % 4 === 2) notes.push({ freq: FIFTH[chord], long: 0.25, gain: 0.09 });
+  if (drive > 1 && n % 2 === 1) notes.push({ freq: BASS[chord] * 2, long: 0.12, gain: 0.08 });
+  if (TUNE[n % TUNE.length]) notes.push({ freq: TUNE[n % TUNE.length], long: 0.5, gain: 0.11 });
   return notes;
+}
+
+// Seconds per beat and how full it sounds, from the level.
+let pace = 0.26;
+let drive = 1;
+export function setPace(level, calm = false) {
+  pace = calm ? 0.36 : Math.max(0.15, 0.27 - level * 0.008);
+  drive = calm ? 0 : level >= 6 ? 2 : 1;
 }
 
 function plan() {
   if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05;
-  for (; nextAt < ctx.currentTime + AHEAD; nextAt += STEP, step++) {
-    beat(step).forEach(({ freq, long, gain }) => tone(music, freq, { at: nextAt, long, gain }));
+  for (; nextAt < ctx.currentTime + AHEAD; nextAt += pace, step++) {
+    beat(step, drive).forEach(({ freq, long, gain }) => tone(music, freq, { at: nextAt, long, gain }));
   }
 }
 

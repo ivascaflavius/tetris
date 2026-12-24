@@ -27,6 +27,9 @@ button { font: inherit; color: inherit; }
 b { font-weight: 700; }
 .soft { color: var(--soft); }
 .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#backdrop, #backdrop canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+#backdrop .fade { animation: fade 1.2s ease-out both; }
+@keyframes fade { from { opacity: 0; } }
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 #overlay { position: relative; z-index: 3; }
 #app { position: relative; height: 100%; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); touch-action: manipulation; }
@@ -47,11 +50,11 @@ b { font-weight: 700; }
 
 /* Menu: the modes scroll, the title and the buttons stay put. */
 .menu { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 12px; text-align: center; }
-.menu h1 { font-size: clamp(2.2rem, 12vw, 4.4rem); line-height: 1; font-weight: 900; letter-spacing: .04em; }
+.menu h1 { height: clamp(60px, 13dvh, 120px); } .title { width: 100%; height: 100%; }
 .modes { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: max-content; gap: 10px; padding: 4px; touch-action: pan-y; }
 .mode { min-height: 92px; padding: 12px 12px 12px 18px; text-align: left; display: flex; flex-direction: column; gap: 2px; border: 2px solid transparent; border-radius: 12px; background: var(--panel); cursor: pointer; position: relative; overflow: hidden; }
 .mode::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 7px; background: var(--tint); }
-.mode b { font-size: 1.1rem; }
+.mode b { font-size: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .mode span { font-size: .84rem; line-height: 1.3; color: var(--soft); }
 .mode small { margin-top: auto; padding-top: 4px; font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mode[aria-pressed='true'] { border-color: var(--tint); background: color-mix(in srgb, var(--tint) 20%, var(--panel)); }
@@ -103,7 +106,7 @@ svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width:
 @media (max-height: 460px) {
   [data-layout='beside'] .stats { gap: 2px; } [data-layout='beside'] .stat b { font-size: 1rem; } [data-layout='beside'] .stat:first-child b { font-size: 1.25rem; }
   .play[data-layout='beside'] { gap: 8px 16px; }
-  .menu { gap: 6px; } .menu h1 { font-size: 1.7rem; } .menu header p { display: none; }
+  .menu { gap: 6px; } .menu h1 { height: 40px; } .menu header p { display: none; }
   .menu footer { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; }
 }
 
