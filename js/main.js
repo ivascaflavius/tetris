@@ -9,7 +9,8 @@ import { createSession } from './session.js';
 import { createView } from './view.js';
 import { readColours } from './tiles.js';
 import { showBackdrop } from './backdrop.js';
-import { drawTitle, pieceIcon, tileIcon } from './title.js';
+import { drawTitle, modeTile, tileIcon } from './title.js';
+import { createPreview } from './preview.js';
 import { addRun, bestOf, dailySeed, openRecords, streakOn } from './records.js';
 import { AWARD_IDS, STYLES, newAwards, openAwards, unlocked } from './awards.js';
 import { challengeLink, readChallenge } from './challenge.js';
@@ -132,7 +133,7 @@ function nextToast() {
   clearTimeout(toastTimer);
   if (!toasts.length) { holder.replaceChildren(); return; }
   const [title, kind] = toasts[0];
-  holder.replaceChildren(h('div', { class: 'toast' }, tileIcon('s', getSettings()), h('div', {}, h('span', {}, kind), h('b', {}, title))));
+  holder.replaceChildren(h('div', { class: 'toast' }, tileIcon('L', getSettings()), h('div', {}, h('span', {}, kind), h('b', {}, title))));
   toastTimer = setTimeout(() => { toasts.shift(); nextToast(); }, 2300);
 }
 
@@ -233,34 +234,47 @@ function layout() {
 
 // ---------- Screens ----------
 
-const ICONS = { marathon: 'J', sprint: 'L', blitz: 'S', dig: 'G', tide: 'O', cascade: 'I', zen: 'T', daily: 'Z' };
+const MOTIFS = { marathon: 'wheat', sprint: 'arrows', blitz: 'bolt', dig: 'pick', tide: 'waves', cascade: 'spark', zen: 'spiral', daily: 'sun' };
+
+// Kept from one drawing of the menu to the next, so the preview goes on.
+const door = h('canvas', { class: 'door', 'aria-hidden': 'true' });
+const preview = createPreview(door, { look: () => getSettings(), calm: () => still.matches, words });
+
+const stepper = (level) => {
+  const to = (n, sign) => h('button', { type: 'button', class: 'btn quiet', 'aria-label': `${T.startLevel} ${n}`, onclick: () => { saveSettings({ level: n }); render(); } }, sign);
+  return h('div', { class: 'stepper' }, h('span', {}, T.stats.level), to(Math.max(1, level - 1), '−'), h('b', {}, level), to(Math.min(15, level + 1), '+'));
+};
+
+// What the chosen mode is about, and how it's gone so far.
+function modePlate(mode, level) {
+  const best = bestOf(records, mode);
+  const streak = mode === 'daily' ? streakOn(records, today()) : 0;
+  const so = mode === 'daily' && records.daily.date === today() ? T.todayBest(showValue(mode, records.daily.best)) : best !== null && T.best(showValue(mode, best));
+  return h('div', { class: 'plate about' },
+    h('div', {}, h('h2', {}, name(mode)), h('p', { class: 'soft' }, T.modes[mode][1]),
+      (so || streak > 1) && h('b', {}, [so, streak > 1 && T.streak(streak)].filter(Boolean).join(' · '))),
+    mode === 'marathon' && stepper(level));
+}
+
 function menuScreen() {
   const { mode, level } = getSettings();
   const saved = kept();
   return [
-    h('header', {}, h('h1', {}, h('canvas', { class: 'title', role: 'img', 'aria-label': T.title })), h('p', { class: 'soft' }, T.tagline)),
-    challenge && h('div', { class: 'challenge' },
-      h('div', {}, h('b', {}, T.challenge(name(challenge.mode))), h('span', {}, T.challengeText(showValue(challenge.mode, challenge.value)))),
-      button(T.accept, () => { const { mode: m, seed, level: l, value } = challenge; challenge = null; play(Rules.createGame({ mode: m, seed, level: l, beat: value })); }),
-      h('button', { type: 'button', class: 'btn quiet', 'aria-label': T.notNow, onclick: () => { challenge = null; render(); } }, '✕')),
-    h('div', { class: 'modes', role: 'group' }, Object.keys(MODES).map((id) => {
-      const best = bestOf(records, id);
-      const streak = id === 'daily' ? streakOn(records, today()) : 0;
-      const el = h('button', { type: 'button', class: `mode ${id}`, onclick: () => { saveSettings({ mode: id }); render(); } },
-        h('b', {}, name(id), pieceIcon(ICONS[id], getSettings())), h('span', {}, T.modes[id][1]), id === 'daily' && records.daily.date === today() ? h('small', {}, T.todayBest(showValue(id, records.daily.best)))
-          : best !== null && h('small', {}, T.best(showValue(id, best))),
-        streak > 1 && h('small', {}, T.streak(streak)));
-      el.setAttribute('aria-pressed', String(id === mode));
-      return el;
-    })),
-    h('footer', {},
-      mode === 'marathon' && !challenge && h('div', { class: 'stepper' }, h('span', {}, T.startLevel),
-        h('button', { type: 'button', class: 'btn quiet', 'aria-label': `${T.startLevel} ${Math.max(1, level - 1)}`, onclick: () => { saveSettings({ level: Math.max(1, level - 1) }); render(); } }, '−'),
-        h('b', {}, level),
-        h('button', { type: 'button', class: 'btn quiet', 'aria-label': `${T.startLevel} ${Math.min(15, level + 1)}`, onclick: () => { saveSettings({ level: Math.min(15, level + 1) }); render(); } }, '+')),
+    h('div', { class: 'hearth' }, h('h1', {}, h('canvas', { class: 'title', role: 'img', 'aria-label': T.title })), door),
+    h('div', { class: 'side' },
+      challenge && h('div', { class: 'challenge' },
+        h('div', {}, h('b', {}, T.challenge(name(challenge.mode))), h('span', {}, T.challengeText(showValue(challenge.mode, challenge.value)))),
+        button(T.accept, () => { const { mode: m, seed, level: l, value } = challenge; challenge = null; play(Rules.createGame({ mode: m, seed, level: l, beat: value })); }),
+        h('button', { type: 'button', class: 'btn quiet', 'aria-label': T.notNow, onclick: () => { challenge = null; render(); } }, '✕')),
+      modePlate(mode, level),
+      h('div', { class: 'modes', role: 'group', 'aria-label': T.mode }, Object.keys(MODES).map((id) => {
+        const el = h('button', { type: 'button', class: `mode ${id}`, onclick: () => { saveSettings({ mode: id }); playSound('tap'); render(); } }, modeTile(MOTIFS[id], id === mode), h('span', {}, name(id)));
+        el.setAttribute('aria-pressed', String(id === mode));
+        return el;
+      })),
       h('div', { class: 'row' },
         saved && button(T.carryOn(name(saved.mode)), () => play(saved), 'second'),
-        button(T.playMode(name(mode)), () => play(newGame()), 'main')),
+        button(T.play, () => play(newGame()), 'main')),
       h('div', { class: 'row small' },
         // Only here, so an update never interrupts a game.
         Updates.updateReady() && button(T.update, async () => { if (!await Updates.switchToUpdate()) open('tabs'); }),
@@ -287,13 +301,13 @@ const volumes = () => Object.entries(T.volumes).map(([id, label]) => h('label', 
 const heading = (text) => h('h3', {}, text);
 const list = (rows) => h('dl', {}, rows.map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)]));
 
-const awardRow = (id, got) => h('div', { class: `award${got ? '' : ' locked'}` }, tileIcon(got ? 's' : 'G', getSettings()),
+const awardRow = (id, got) => h('div', { class: `award${got ? '' : ' locked'}` }, tileIcon(got ? 'L' : 'C', getSettings()),
   h('div', {}, h('b', {}, T.awards[id][0]), h('span', {}, T.awards[id][1])));
 
 const styleChoices = () => h('div', { class: 'styles' }, Object.keys(STYLES).map((id) => {
   const open = unlocked(awards).includes(id);
-  const el = h('button', { type: 'button', class: 'style', disabled: !open, onclick: () => { set({ style: id }); session?.redraw(); } },
-    h('div', {}, ['I', 'S', 'J'].map((t) => tileIcon(open ? t : 'G', { ...getSettings(), style: id }, 24))), h('span', {}, open ? T.styles[id] : T.unlockAt(STYLES[id])));
+  const el = h('button', { type: 'button', class: 'style', disabled: !open, onclick: () => { saveSettings({ style: id }); applyTheme(); render(); } },
+    h('div', {}, ['O', 'L', 'J'].map((t) => tileIcon(open ? t : 'C', { style: id }, 30))), h('span', {}, open ? T.styles[id] : T.unlockAt(STYLES[id])));
   el.setAttribute('aria-pressed', String(id === getSettings().style));
   return el;
 }));
@@ -334,7 +348,7 @@ const dialogs = {
       heading(T.theme), choices(T.themes, getSettings().theme, (id) => { set({ theme: id }); applyTheme(); }),
       ...volumes(), mute(),
       heading(T.style), styleChoices(),
-      heading(T.board), h('div', { class: 'row' }, flip('ghost'), flip('marks')),
+      heading(T.board), h('div', { class: 'row' }, flip('ghost')),
       heading(T.controls), h('div', { class: 'row' }, flip('buttons'), navigator.vibrate && flip('buzz')),
       heading(T.repeat), choices(T.repeats, getSettings().repeat, (id) => set({ repeat: id })),
     ],
@@ -375,7 +389,6 @@ const dialogs = {
 
 function render() {
   const focused = document.activeElement?.textContent;
-  const scrolled = document.querySelector('.modes')?.scrollTop || 0;
   // The game screen is built once per game: redrawing it would drop a finger
   // that's holding a button.
   if (screen !== 'play' || !hud.live) {
@@ -393,14 +406,13 @@ function render() {
     if (steady) overlay.querySelector('.scroll').scrollTop = where;
   } else overlay.replaceChildren();
   shown = dialog;
-  const modes = document.querySelector('.modes');
-  if (modes) modes.scrollTop = scrolled;
   // Redrawing replaces the button that was just used, so hand the focus on.
   const buttons = [...(dialog ? overlay : app).querySelectorAll('button, a')];
   if (screen === 'menu' || dialog) (buttons.find((b) => b.textContent === focused) || (dialog && buttons.at(-1)))?.focus({ preventScroll: true });
   const playing = screen === 'play' && !dialog && !result;
   const title = document.querySelector('.title');
-  if (title) drawTitle(title, getSettings(), still.matches);
+  if (title) drawTitle(title, still.matches);
+  if (screen === 'menu') preview.show(getSettings().mode, !dialog); else preview.stop();
   keepAwake(playing ? 5 : 0);
   setMusic(playing);
   navigation.refresh();
@@ -428,7 +440,7 @@ function applyTheme() {
   const { theme } = getSettings();
   if (theme === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
-  readColours();
+  readColours(getSettings().style);
   showBackdrop(session?.state.level || 1);
   session?.redraw();
 }
@@ -441,10 +453,12 @@ const navigation = createNavigation({
 // Out of the address, or a reload would offer the same challenge again.
 if (challenge) window.history.replaceState(null, '', location.pathname);
 document.documentElement.lang = language;
+if (!Object.hasOwn(STYLES, getSettings().style)) saveSettings({ style: 'stove' }); // one that's gone
 applyTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 preventAccidents();
 watchTouches();
+document.addEventListener('pointerdown', () => { if (screen === 'menu' && !dialog && !preview.playing()) preview.show(getSettings().mode, true); });
 startAudio();
 window.addEventListener('resize', () => { showBackdrop(session?.state.level || 1); layout(); if (screen === 'menu') render(); });
 // Not on 'blur', which also fires for a select, the developer tools or a

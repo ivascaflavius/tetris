@@ -1,56 +1,42 @@
 // backdrop.js
-// The wall behind everything: big, faint pieces in the colour of the level.
-// It's painted once per level and size, and the browser fades between two, so
-// it costs nothing while playing.
+// The stove itself: a wall of moulded tiles behind everything, with a new glaze
+// for every level. It's painted once per level and size, and the browser fades
+// between two, so it costs nothing while playing.
 
-import { SHAPES, TYPES, hash } from './rules.js';
+import { bare } from './clay.js';
 import { colour } from './tiles.js';
 
-const HUES = [222, 188, 158, 258, 288, 330, 12, 34, 206, 242]; // one per level, then round again
+// Bare clay first, then one glaze per level, then round again. Kept quiet, so
+// words on the wall stay easy to read.
+const DARK = ['#6b2f1a', '#1f4a35', '#1f3a5e', '#5e4112', '#4a2a48', '#1b4c4d', '#5e1f1d', '#3b3b26'];
+const LIGHT = ['#e6bfa0', '#bfd6c0', '#bccde2', '#eed9a8', '#dac8d8', '#b9d8d4', '#e8c1b7', '#e8dec6'];
 let holder = null;
 let now = '';
 
-// A small generator of its own: the wall must look the same each time, and
-// must not touch the game's randomness.
-function dice(seed) {
-  let a = hash(seed);
-  return (n) => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) % n;
-  };
-}
-
 function paint(canvas, level, w, h) {
-  // Half size is plenty for something this soft.
-  canvas.width = Math.ceil(w / 2); canvas.height = Math.ceil(h / 2);
+  const dots = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.ceil(w * dots); canvas.height = Math.ceil(h * dots);
   const c = canvas.getContext('2d');
-  c.scale(0.5, 0.5);
-  const hue = HUES[(level - 1) % HUES.length];
+  c.scale(dots, dots);
   const dark = colour('dark');
-  const tone = (l, s = dark ? 42 : 48) => `hsl(${hue} ${s}% ${l}%)`;
-  const sky = c.createLinearGradient(0, 0, w * 0.35, h);
-  sky.addColorStop(0, tone(dark ? 17 : 90)); sky.addColorStop(1, tone(dark ? 9 : 80));
-  c.fillStyle = sky; c.fillRect(0, 0, w, h);
-  const cell = Math.max(38, Math.min(84, Math.hypot(w, h) / 20));
-  const across = Math.ceil(w / cell) + 4, down = Math.ceil(h / cell) + 4;
-  const taken = new Set();
-  const roll = dice(`wall ${level}`);
-  for (let i = 0; i < across * down * 3; i++) {
-    const cells = SHAPES[TYPES[roll(7)]][roll(4)];
-    const x = roll(across) - 2, y = roll(down) - 2;
-    const spots = cells.map(([cx, cy]) => `${x + cx},${y + cy}`);
-    const lift = roll(5) - 1;
-    if (spots.some((s) => taken.has(s))) continue;
-    spots.forEach((s) => taken.add(s));
-    const depth = (y / down) * (dark ? 5 : 7);
-    for (const [cx, cy] of cells) {
-      const px = (x + cx) * cell, py = (y + cy) * cell;
-      c.fillStyle = tone((dark ? 15.5 : 88) - depth + lift * (dark ? 1.1 : 1.3));
-      c.beginPath(); c.roundRect(px + 1.5, py + 1.5, cell - 3, cell - 3, cell * 0.16); c.fill();
-    }
-  }
+  const clay = (dark ? DARK : LIGHT)[(level - 1) % DARK.length];
+  const size = Math.round(Math.max(84, Math.min(136, Math.min(w, h) / 5)));
+  // Two moulds, set like a chessboard.
+  const moulds = ['rosette', 'diamond'].map((name) => {
+    const one = document.createElement('canvas');
+    one.width = one.height = Math.round(size * dots);
+    bare(one.getContext('2d'), one.width, clay, name, dark ? 0.38 : 0.5);
+    return one;
+  });
+  c.fillStyle = dark ? '#160b07' : '#a98064';
+  c.fillRect(0, 0, w, h);
+  const across = Math.ceil(w / size) + 1;
+  const left = (w - across * size) / 2;
+  for (let y = 0; y * size < h + size; y++) for (let x = 0; x < across; x++) c.drawImage(moulds[(x + y) % 2], left + x * size, (y - 0.3) * size, size, size);
+  // Darker towards the edges, as if lit by the fire in the middle.
+  const edge = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) * 0.6);
+  edge.addColorStop(0, 'rgb(20 8 4 / 0)'); edge.addColorStop(1, `rgb(20 8 4 / ${dark ? 0.55 : 0.16})`);
+  c.fillStyle = edge; c.fillRect(0, 0, w, h);
 }
 
 // Call when the level, the theme or the size of the screen changes.

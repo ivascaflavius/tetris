@@ -6,9 +6,9 @@ const PREFIX = 'teracota.';
 const DEFAULTS = {
   theme: 'auto', language: null, sound: 80, music: 40, muted: false,
   mode: 'marathon', level: 1, // the last ones picked
-  ghost: true, marks: false,
+  ghost: true,
   buttons: !!globalThis.matchMedia?.('(pointer: coarse)').matches, // touch buttons under the well
-  buzz: true, repeat: 'normal', style: 'glaze',
+  buzz: true, repeat: 'normal', style: 'stove',
   seenHelp: false,
 };
 

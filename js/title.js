@@ -1,69 +1,65 @@
 // title.js
-// The name on the menu, built from the game's own tiles.
+// The name on the menu, on eight glazed tiles, and single tiles for buttons
+// and lists.
 
-import { drawPiece, tile } from './tiles.js';
+import { bare, glazed } from './clay.js';
+import { paint, tile } from './tiles.js';
 
-const LETTERS = {
-  T: ['###', '.#.', '.#.', '.#.', '.#.'], E: ['###', '#..', '##.', '#..', '###'], R: ['##.', '#.#', '##.', '#.#', '#.#'],
-  A: ['.#.', '#.#', '###', '#.#', '#.#'], C: ['.##', '#..', '#..', '#..', '.##'], O: ['###', '#.#', '#.#', '#.#', '###'],
-};
-const WORD = [['T', 'I'], ['E', 'L'], ['R', 'S'], ['A', 'T'], ['C', 'O'], ['O', 'J'], ['T', 'Z'], ['A', 'I']]; // letter, colour
-const WIDE = WORD.reduce((n, [l]) => n + LETTERS[l][0].length + 1, -1);
-const TALL = 5;
+const WORD = [...'TERACOTA'];
+const GAP = 0.05; // of a tile
+const dotsNow = () => Math.min(window.devicePixelRatio || 1, 2);
+const lettering = document.fonts.load('40px "Yeseva One"', 'TERACO').catch(() => {});
 let shown = false;
 let start = null; // kept, so a menu redrawn halfway carries on instead of starting over
 
-// Falls into place the first time, column by column, then stands still.
-export function drawTitle(canvas, look, calm) {
+const letter = (l, size, dots) => paint(size * dots, `letter ${l}`, (c, n) => {
+  glazed(c, n, '#3f8450', null);
+  c.font = `${n * 0.6}px "Yeseva One", serif`;
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  [['rgb(0 0 0 / .5)', 0.03], ['rgb(255 255 255 / .55)', -0.018], ['#f6e6c8', 0]].forEach(([ink, by]) => { c.fillStyle = ink; c.fillText(l, n * (0.5 + by), n * (0.715 + by)); });
+});
+
+// The tiles drop into place the first time, one after another.
+export async function drawTitle(canvas, calm) {
+  await lettering;
   const box = canvas.getBoundingClientRect();
-  const dots = Math.min(devicePixelRatio || 1, 2);
-  const cell = Math.floor(Math.min(box.width / WIDE, box.height / TALL));
-  if (cell < 2) return;
+  const dots = dotsNow();
+  const size = Math.floor(Math.min(box.width / (WORD.length * (1 + GAP)), box.height));
+  if (size < 4) return;
+  const step = size * (1 + GAP);
   canvas.width = box.width * dots; canvas.height = box.height * dots;
   const c = canvas.getContext('2d');
-  const left = (box.width - cell * WIDE) / 2, top = (box.height - cell * TALL) / 2;
+  const left = (box.width - step * WORD.length + size * GAP) / 2, top = (box.height - size) / 2;
   start ??= performance.now();
   const frame = (at) => {
     if (!canvas.isConnected) return;
     c.setTransform(dots, 0, 0, dots, 0, 0);
     c.clearRect(0, 0, box.width, box.height);
-    let x = 0, moving = false;
-    WORD.forEach(([letter, type], i) => {
-      const rows = LETTERS[letter];
-      rows.forEach((row, y) => [...row].forEach((dot, dx) => {
-        if (dot !== '#') return;
-        const t = shown || calm ? 1 : Math.min(1, Math.max(0, (at - start - i * 70 - (TALL - 1 - y) * 55 - dx * 20) / 300));
-        if (t < 1) moving = true;
-        if (!t) return;
-        c.drawImage(tile(type, cell, dots, look), left + (x + dx) * cell, top + (y - (1 - t * t) * 7) * cell, cell, cell);
-      }));
-      x += rows[0].length + 1;
+    let moving = false;
+    WORD.forEach((l, i) => {
+      const t = shown || calm ? 1 : Math.min(1, Math.max(0, (at - start - i * 80) / 260));
+      if (t < 1) moving = true;
+      if (t) c.drawImage(letter(l, size, dots), left + i * step, top - (1 - t * t) * (top + size), size, size);
     });
     if (moving) requestAnimationFrame(frame); else shown = true;
   };
   requestAnimationFrame(frame);
 }
 
-// A small picture of one piece, for buttons and lists.
-export function pieceIcon(type, look, size = 9) {
+function copy(size, from) {
   const canvas = document.createElement('canvas');
-  const dots = Math.min(devicePixelRatio || 1, 2);
-  canvas.width = size * 4 * dots; canvas.height = size * 2 * dots;
-  canvas.style.width = `${size * 4}px`; canvas.style.height = `${size * 2}px`;
-  canvas.setAttribute('aria-hidden', 'true');
-  const c = canvas.getContext('2d');
-  c.scale(dots, dots);
-  drawPiece(c, { type }, 0, 0, size * 4, size * 2, size, dots, look);
-  return canvas;
-}
-
-// One tile, for lists.
-export function tileIcon(cell, look, size = 28) {
-  const dots = Math.min(devicePixelRatio || 1, 2);
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size * dots;
+  const dots = dotsNow();
+  canvas.width = canvas.height = Math.round(size * dots);
   canvas.style.width = canvas.style.height = `${size}px`;
   canvas.setAttribute('aria-hidden', 'true');
-  canvas.getContext('2d').drawImage(tile(cell, size, dots, look), 0, 0);
+  canvas.getContext('2d').drawImage(from(dots), 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+// One tile, for lists.
+export const tileIcon = (cell, look, size = 30) => copy(size, (dots) => tile(cell, size, dots, look));
+// A mode's own tile: bare clay, or glazed once it's chosen. Sized by CSS.
+export function modeTile(name, chosen) {
+  const canvas = copy(96, (dots) => paint(96 * dots, `mode ${name} ${chosen}`, (c, n) => (chosen ? glazed(c, n, '#dd9a2b', name) : bare(c, n, '#b9653c', name, 1.5))));
+  canvas.removeAttribute('style');
   return canvas;
 }

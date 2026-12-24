@@ -55,7 +55,7 @@ test('every achievement and style has its words, and every style can be reached'
   }
   assert.deepEqual(STYLE_NAMES, Object.keys(STYLES), 'every style can be drawn');
   assert.ok(Math.max(...Object.values(STYLES)) <= AWARD_IDS.length);
-  assert.deepEqual(unlocked({}), ['glaze']);
+  assert.deepEqual(unlocked({}), ['stove']);
   assert.deepEqual(openAwards({ line: '2026-12-24', nope: 'x', quad: 3 }), { line: '2026-12-24' });
 });
 

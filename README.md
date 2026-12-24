@@ -2,7 +2,7 @@
 
 # Teracota
 
-A falling-tile game with eight modes, for phones, tablets and computers. *Teracotă* is Romanian for the glazed tiles of old stoves.
+A falling-tile game with eight modes, for phones, tablets and computers. *Teracotă* is Romanian for the glazed tiles of old stoves, and you play behind the fire door of one.
 
 ### [▶ Play it now](https://ivascaflavius.github.io/teracota/)
 
@@ -22,9 +22,9 @@ Nothing to download and no account. It runs in the browser, and you can install 
 | **Daily** | 75 pieces, the same for everyone that day |
 
 - **Challenge a friend:** after a game, send a link. They get the same pieces and your result to beat.
-- **28 achievements** unlock new tile styles, including the look of this game's first version.
+- **28 achievements** unlock new tile styles: painted, raw clay, lustre and mended with gold.
 - **Touch, mouse or keyboard.** On a phone, drag, tap and flick, or use the buttons on the screen.
-- English and Romanian, light and dark, with signs on the tiles for anyone who can't tell the colours apart.
+- English and Romanian, light and dark. Every kind of piece has its own motif, so nothing depends on colour alone.
 
 ## Good to know
 
@@ -60,7 +60,7 @@ Every push to `main` runs the tests. If they pass and the repository is public, 
 
 ## Credits
 
-An idea by [Flavius Ivașca](https://github.com/ivascaflavius), expanded and built using AI. The typeface is [Rubik](https://github.com/googlefonts/rubik), under the [SIL Open Font License](fonts/OFL.txt).
+An idea by [Flavius Ivașca](https://github.com/ivascaflavius), expanded and built using AI. The typefaces are Rubik and Yeseva One, both under the SIL Open Font License ([Rubik](fonts/OFL-Rubik.txt), [Yeseva One](fonts/OFL-Yeseva.txt)).
 
 ## License
 

@@ -1,8 +1,8 @@
 // bot.js
-// A simple computer player. It plays thousands of
+// A simple computer player. It plays the preview on the menu, and thousands of
 // pieces in rules.test.js.
 
-import { COLS, HEIGHT, cellsOf, fits, isFull, landing } from '../js/rules.js';
+import { COLS, HEIGHT, cellsOf, fits, isFull, landing } from './rules.js';
 
 // Lower is better: a low, smooth stack without holes.
 function judge(board) {

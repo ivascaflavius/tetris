@@ -41,7 +41,7 @@ export const AWARDS = {
 export const AWARD_IDS = Object.keys(AWARDS);
 
 // Tile styles, and how many awards each one takes.
-export const STYLES = { glaze: 0, flat: 3, original: 6, pixel: 10, glass: 15, neon: 20 };
+export const STYLES = { stove: 0, painted: 4, raw: 8, lustre: 13, mended: 20 };
 
 export const openAwards = (saved) => Object.fromEntries(AWARD_IDS.filter((id) => typeof saved?.[id] === 'string').map((id) => [id, saved[id]]));
 export const newAwards = (state, records, earned) => AWARD_IDS.filter((id) => !earned[id] && AWARDS[id](state, state.counts, records));

@@ -1,13 +1,13 @@
 <!doctype html>
 <!-- The picture for the README and for shared links. Open it from a local web
-     server at 1280 x 640, or run: node tests/pictures.mjs -->
+     server at 1280 x 640, or run: npm run pictures -->
 <html lang="en" data-theme="dark">
 <meta charset="utf-8">
 <link rel="stylesheet" href="../style.css">
 <style>
-  #words { position: fixed; left: 56px; top: 200px; width: 690px; }
-  #words canvas { width: 690px; height: 115px; }
-  #words p { margin-top: 26px; font-size: 38px; line-height: 1.25; font-weight: 500; }
+  #words { position: fixed; left: 60px; top: 190px; width: 690px; }
+  #words canvas { width: 690px; height: 84px; }
+  #words p { margin-top: 28px; font: 44px/1.25 'Yeseva One'; color: var(--cream); text-shadow: 0 2px 6px rgb(0 0 0 / .6); }
 </style>
 <div id="backdrop"></div>
 <canvas id="stage"></canvas>
@@ -18,20 +18,19 @@
   import { createView } from '../js/view.js';
   import { showBackdrop } from '../js/backdrop.js';
   import { drawTitle } from '../js/title.js';
-  await document.fonts.load('800 40px Rubik');
-  const look = () => ({ style: 'glaze' });
+  await document.fonts.load('40px "Yeseva One"');
   readColours();
   showBackdrop(1);
-  drawTitle(document.querySelector('#words canvas'), look(), true);
+  drawTitle(document.querySelector('#words canvas'), true);
   // Always the same picture.
   let n = 7;
   Math.random = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
-  const view = createView(document.getElementById('stage'), { look, calm: () => false, words: () => ({ text: 'Quad!', note: '+800' }) });
+  const view = createView(document.getElementById('stage'), { look: () => ({}), calm: () => false, words: () => ({ text: 'Quad!', note: '+800' }) });
   const s = createGame({ mode: 'marathon', seed: 'cover' });
   const rows = ['.T........', 'TTT...LL..', 'JJJZZ..LSS', 'JOOTZZ.LSO', 'IOOTT.SSOO', 'IZZTLLLSSO', 'IIZZLIIIIS'];
   rows.forEach((r, i) => { s.board[24 - rows.length + i] = [...r].map((c) => (c === '.' ? '' : c)); });
   s.piece = { type: 'T', rot: 2, x: 4, y: 7, spark: -1 };
-  view.measure({ wellBox: { left: 840, top: 34 }, hold: null, next: null, cell: 28.6 });
+  view.measure({ wellBox: { left: 860, top: 34 }, cell: 28.6 });
   view.draw(s, 16);
   const before = s.board.map((r, y) => r.map((c, x) => c || 'IJLOSTZ'[(x + y * 3) % 7]));
   view.events([{ type: 'clear', rows: [14, 15, 16, 17], n: 4, blasted: [], before, combo: 0, chain: 1, loose: true, spin: null }], s);

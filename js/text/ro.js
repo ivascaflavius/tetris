@@ -4,9 +4,8 @@ const count = (n, one, many) => (n === 1 ? one : `${n} ${n !== 0 && (n % 100 ===
 
 export const ro = {
   title: 'Teracota',
-  tagline: 'Opt feluri de a stivui, de la calm la exploziv.',
+  mode: 'Mod de joc',
   play: 'Joacă',
-  playMode: (mode) => `Joacă ${mode}`,
   carryOn: (mode) => `Continuă ${mode}`,
   settings: 'Setări',
   about: 'Despre',
@@ -33,7 +32,6 @@ export const ro = {
   buzz: 'Vibrații',
   board: 'Tablă',
   ghost: 'Arată unde cade',
-  marks: 'Semne pe piese',
   repeat: 'Când ții apăsat stânga sau dreapta',
   repeats: { calm: 'Lent', normal: 'Normal', fast: 'Rapid' },
   hold: 'Păstrat',
@@ -47,7 +45,7 @@ export const ro = {
   },
   startLevel: 'Începe de la nivelul',
   modes: {
-    marathon: ['Maraton', 'Mai repede la fiecare zece linii. Cât reziști?'],
+    marathon: ['Maraton', 'Mai repede la fiecare zece linii, fără sfârșit.'],
     sprint: ['Sprint', 'Curăță 40 de linii cât mai repede.'],
     blitz: ['Blitz', 'Două minute. Strânge cât mai multe puncte.'],
     dig: ['Săpături', 'Croiește-ți drum prin zece rânduri de moloz.'],
@@ -91,7 +89,7 @@ export const ro = {
     challenge: ['Provocare acceptată', 'Învinge pe cineva la o provocare'],
   },
   style: 'Piese',
-  styles: { glaze: 'Smălțuit', flat: 'Simplu', original: 'Original', pixel: 'Pixeli', glass: 'Sticlă', neon: 'Neon' },
+  styles: { stove: 'Sobă', painted: 'Pictat', raw: 'Lut', lustre: 'Lustru', mended: 'Reparat cu aur' },
   unlockAt: (n) => count(n, 'o realizare', 'realizări'),
   share: 'Provoacă un prieten',
   shareText: (mode, value) => `Aceleași piese, e rândul tău. Rezultatul meu la ${mode}: ${value}`,
@@ -141,7 +139,7 @@ export const ro = {
   profile: 'Flavius pe GitHub',
   source: 'Codul sursă',
   privacy: 'Recordurile și setările rămân pe acest dispozitiv. Nu se colectează și nu se trimite nimic.',
-  credits: 'Fontul este Rubik, sub licența SIL Open Font License.',
+  credits: 'Fonturile sunt Rubik și Yeseva One, sub licența SIL Open Font License.',
   license: 'Gratuit și open source, sub licența MIT.',
   version: (v) => `Versiunea ${v}`,
 };

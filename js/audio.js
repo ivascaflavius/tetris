@@ -80,30 +80,36 @@ function noise({ gain = 0.3, long = 0.1, low = 900, to = 200 }) {
 
 const SCALE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 1047, 1175]; // no two of these clash
 const note = (i) => SCALE[Math.min(SCALE.length - 1, Math.max(0, i))];
-const run = (notes, gap, props) => notes.forEach((i, n) => tone(effects, note(i), { at: ctx.currentTime + n * gap, ...props }));
 const vary = () => 0.95 + Math.random() * 0.1;
 
+// A struck tile: a few tones that don't belong to one scale, the high ones gone
+// first. Low and short is a clay knock, high and long a ceramic clink.
+function clay(freq, { gain = 0.2, long = 0.12, at = ctx.currentTime } = {}) {
+  [[1, 1, 1], [2.76, 0.5, 0.55], [5.4, 0.22, 0.3]].forEach(([up, loud, stay]) => tone(effects, freq * up, { at, gain: gain * loud, long: long * stay, type: 'sine' }));
+}
+const clinks = (notes, gap, props) => notes.forEach((i, n) => clay(note(i) * 2, { at: ctx.currentTime + n * gap, ...props }));
+
 const SOUNDS = {
-  tap: () => tone(effects, 520, { to: 390, gain: 0.2, long: 0.08 }),
-  move: () => tone(effects, 330 * vary(), { to: 280, gain: 0.07, long: 0.04 }),
-  rotate: () => tone(effects, 440 * vary(), { to: 560, gain: 0.09, long: 0.06 }),
-  land: () => tone(effects, 150, { to: 100, gain: 0.12, long: 0.07 }),
-  drop: () => { noise({ gain: 0.3, long: 0.09 }); tone(effects, 140 * vary(), { to: 55, gain: 0.4, long: 0.13, type: 'sine' }); },
-  hold: () => run([2, 4], 0.05, { gain: 0.13, long: 0.1 }),
+  tap: () => clay(620, { gain: 0.16, long: 0.09 }),
+  move: () => clay(430 * vary(), { gain: 0.05, long: 0.04 }),
+  rotate: () => clay(640 * vary(), { gain: 0.06, long: 0.06 }),
+  land: () => clay(240, { gain: 0.1, long: 0.07 }),
+  drop: () => { noise({ gain: 0.2, long: 0.06 }); clay(190 * vary(), { gain: 0.4, long: 0.15 }); },
+  hold: () => clinks([2, 4], 0.05, { gain: 0.08, long: 0.14 }),
   // Longer and brighter for more lines, and a step higher for each in a combo.
   clear: ({ n = 1, combo = 0 } = {}) => {
-    run([0, 2, 4, 5, 7].slice(0, Math.min(n, 4) + 1).map((i) => i + Math.min(combo, 5)), 0.055, { gain: 0.2, long: 0.28 });
-    noise({ gain: 0.1 + n * 0.04, long: 0.16 + n * 0.05, low: 3500, to: 600 });
+    clinks([0, 2, 4, 5, 7].slice(0, Math.min(n, 4) + 1).map((i) => i + Math.min(combo, 5)), 0.055, { gain: 0.16, long: 0.45 });
+    noise({ gain: 0.12 + n * 0.04, long: 0.14 + n * 0.05, low: 5200, to: 1200 });
     if (n >= 4) tone(effects, 98, { to: 49, gain: 0.4, long: 0.5, type: 'sine' });
   },
-  spin: () => run([4, 6, 9], 0.05, { gain: 0.16, long: 0.2, type: 'sine' }),
+  spin: () => clinks([4, 6, 8], 0.05, { gain: 0.1, long: 0.25 }),
   blast: () => { noise({ gain: 0.45, long: 0.35, low: 2200, to: 90 }); tone(effects, 110, { to: 36, gain: 0.45, long: 0.4, type: 'sine' }); },
-  tide: () => tone(effects, 98, { to: 124, gain: 0.2, long: 0.25, type: 'sine' }),
-  level: () => run([0, 3, 5, 8], 0.07, { gain: 0.2, long: 0.3 }),
-  count: () => tone(effects, 392, { gain: 0.14, long: 0.09 }),
-  good: () => run([5, 7, 8], 0.08, { gain: 0.25, long: 0.3 }),
-  win: () => run([0, 2, 3, 5, 7, 8, 10], 0.085, { gain: 0.24, long: 0.45 }),
-  bad: () => run([4, 3, 1, 0], 0.13, { gain: 0.2, long: 0.35 }),
+  tide: () => { noise({ gain: 0.18, long: 0.3, low: 500, to: 120 }); clay(150, { gain: 0.16, long: 0.2 }); },
+  level: () => clinks([0, 3, 5, 8], 0.07, { gain: 0.14, long: 0.5 }),
+  count: () => clay(520, { gain: 0.14, long: 0.12 }),
+  good: () => clinks([5, 7, 8], 0.08, { gain: 0.15, long: 0.5 }),
+  win: () => clinks([0, 2, 3, 5, 7, 8, 10], 0.085, { gain: 0.15, long: 0.7 }),
+  bad: () => [230, 190, 150, 110].forEach((f, i) => clay(f, { at: ctx.currentTime + i * 0.12, gain: 0.25, long: 0.2 })),
 };
 
 export function playSound(name, detail) {

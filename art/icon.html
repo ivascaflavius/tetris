@@ -1,22 +1,23 @@
 <!doctype html>
-<!-- The app icon. node tests/pictures.mjs saves it in every size. The picture
-     stays inside the middle 80%, so round masks don't cut it. -->
-<html lang="en" data-theme="dark">
+<!-- The app icon. npm run pictures saves it in every size. The tile stays
+     inside the middle 80%, so round masks don't cut it. -->
+<html lang="en">
 <meta charset="utf-8">
-<link rel="stylesheet" href="../style.css">
 <canvas id="icon" style="position: fixed; inset: 0; width: 100vw; height: 100vh"></canvas>
 <script type="module">
-  import { readColours, tile } from '../js/tiles.js';
-  readColours();
+  import { bare, glazed } from '../js/clay.js';
   const canvas = document.getElementById('icon');
   const n = innerWidth;
   canvas.width = canvas.height = n;
   const c = canvas.getContext('2d');
-  const sky = c.createLinearGradient(0, 0, 0, n);
-  sky.addColorStop(0, '#26345f'); sky.addColorStop(1, '#121a31');
-  c.fillStyle = sky; c.fillRect(0, 0, n, n);
-  const size = n * 0.22;
-  ['JL.', 'JLL', 'JJo'].forEach((row, y) => [...row].forEach((cell, x) => { if (cell !== '.') c.drawImage(tile(cell, size, 1), n * 0.17 + x * size, n * 0.17 + y * size, size, size); }));
+  c.fillStyle = '#6b2f1a'; c.fillRect(0, 0, n, n);
+  c.save(); c.translate(-n * 0.1, -n * 0.1); bare(c, n * 1.2, '#8a4426', null, 0.8); c.restore();
+  const glow = c.createRadialGradient(n / 2, n / 2, n * 0.2, n / 2, n / 2, n * 0.62);
+  glow.addColorStop(0, 'rgb(255 150 50 / .75)'); glow.addColorStop(1, 'rgb(255 120 30 / 0)');
+  c.fillStyle = glow; c.fillRect(0, 0, n, n);
+  const size = n * 0.66;
+  c.translate((n - size) / 2, (n - size) / 2);
+  glazed(c, size, '#3f8450', 'tulip');
   document.body.dataset.ready = '';
 </script>
 </html>

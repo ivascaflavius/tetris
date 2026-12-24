@@ -9,7 +9,7 @@ const storage = (start, full = false) => {
 
 test('every setting has a value to start from', () => {
   const { buzz, repeat, style } = getSettings();
-  assert.deepEqual([buzz, repeat, style], [true, 'normal', 'glaze']);
+  assert.deepEqual([buzz, repeat, style], [true, 'normal', 'stove']);
 });
 
 test('moving to the new name never overwrites or loses anything', () => {

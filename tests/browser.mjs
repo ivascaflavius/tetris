@@ -33,7 +33,7 @@ const faults = (page, touch) => page.evaluate((small) => {
   for (const el of top.querySelectorAll('button, a, input')) {
     if (!el.checkVisibility()) continue;
     const name = el.getAttribute('aria-label') || el.textContent;
-    const scroller = el.closest('.scroll, .modes');
+    const scroller = el.closest('.scroll');
     if (scroller) el.scrollIntoView({ block: 'nearest' });
     const r = el.getBoundingClientRect();
     if (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push(`${name}: outside the window`);
@@ -215,7 +215,7 @@ test('it opens and plays without a network', async () => {
   await close();
 });
 
-test('reduced motion plays the same, and an idle menu draws nothing', async () => {
+test('reduced motion plays the same, and leaves the menu still', async () => {
   const { page, close } = await visit({ calm: true });
   await page.evaluate(() => { const real = window.requestAnimationFrame; window.frames_ = 0; window.requestAnimationFrame = (f) => { window.frames_++; return real(f); }; });
   await page.waitForTimeout(500);
@@ -238,13 +238,13 @@ test('the title finishes falling even if the menu is redrawn meanwhile', async (
 });
 
 test('every choice in Settings is still there after a reload', async () => {
-  const { page, close } = await visit({ saved: { 'awards.v1': FULL['awards.v1'] } });
+  const { page, close } = await visit({ saved: { 'awards.v1': { ...FULL['awards.v1'], zen: '2026-12-01' } } });
   const pressed = () => page.$$eval('.sheet [aria-pressed]', (all) => all.map((b) => `${b.textContent} ${b.ariaPressed}`));
   const settings = () => page.click('.row.small .btn:nth-child(3)');
   await settings();
   const first = await pressed();
-  assert.ok(first.includes('Vibration true') && first.includes('Glazed true') && first.includes('Normal true'), 'as they come');
-  for (const label of ['Dark', 'Mute', 'Flat', 'Landing preview', 'Signs on tiles', 'Touch buttons', 'Vibration', 'Fast']) await page.locator('.sheet button').getByText(label, { exact: true }).click();
+  assert.ok(first.includes('Vibration true') && first.includes('Stove true') && first.includes('Normal true'), 'as they come');
+  for (const label of ['Dark', 'Mute', 'Painted', 'Landing preview', 'Touch buttons', 'Vibration', 'Fast']) await page.locator('.sheet button').getByText(label, { exact: true }).click();
   const chosen = await pressed();
   assert.notDeepEqual(chosen, first);
   await page.reload();
@@ -255,10 +255,36 @@ test('every choice in Settings is still there after a reload', async () => {
 
 test('what was saved under the old name comes along', async () => {
   const { page, close } = await visit();
-  await page.evaluate((all) => { localStorage.clear(); for (const [k, v] of Object.entries(all)) localStorage.setItem(`tetris.${k}`, JSON.stringify(v)); }, { ...FULL, 'settings.v1': { seenHelp: true, mode: 'zen' } });
+  await page.evaluate((all) => { localStorage.clear(); for (const [k, v] of Object.entries(all)) localStorage.setItem(`tetris.${k}`, JSON.stringify(v)); }, { ...FULL, 'settings.v1': { seenHelp: true, mode: 'sprint', style: 'neon' } });
   await page.reload();
-  assert.ok(await page.getByText('Best: 1,234,567').isVisible());
-  assert.equal(await page.locator('.mode.zen').getAttribute('aria-pressed'), 'true');
+  assert.ok(await page.getByText('Best: 12:34.3').isVisible());
+  assert.equal(await page.locator('.mode.sprint').getAttribute('aria-pressed'), 'true');
   assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tetris.'))), []);
   await close();
+});
+
+test('the menu shows the chosen mode being played, and stops when nobody can see it', async () => {
+  const { page, close } = await visit();
+  const picture = () => page.evaluate(() => document.querySelector('.door').toDataURL());
+  const moves = async () => { const one = await picture(); await page.waitForTimeout(700); return one !== await picture(); };
+  for (const mode of ['marathon', 'sprint', 'blitz', 'dig', 'tide', 'cascade', 'zen', 'daily']) {
+    await page.click(`.mode.${mode}`);
+    assert.ok(await moves(), mode);
+  }
+  await page.waitForTimeout(6000);
+  assert.ok(await moves(), 'still going after a while');
+  await page.click('.row.small .btn:nth-child(3)');
+  assert.equal(await moves(), false, 'behind a dialog');
+  await page.keyboard.press('Escape');
+  assert.ok(await moves(), 'and on again');
+  await close();
+});
+
+test('the preview fits, and finds room for seven rows, on every screen', async () => {
+  for (const size of SIZES) {
+    const { page, close } = await visit({ size });
+    const { width, height } = await page.locator('.door').boundingBox();
+    assert.ok(width >= 200 && height >= 90, `${size}: ${Math.round(width)} x ${Math.round(height)}`);
+    await close();
+  }
 });

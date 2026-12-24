@@ -79,7 +79,7 @@ The **Daily** uses the date on the device as its seed. Finishing it on consecuti
 
 ## 5. Screens
 
-- **Menu:** pick a mode, then Play. A game left halfway is saved after pausing or leaving, and offered as Continue.
+- **Menu:** pick a mode, then Play. Behind the fire door the computer plays the chosen mode, so it shows what it's like. Only that one: eight at once would be tiny, restless and hard on the battery. It stops behind a dialog, after 45 seconds without a touch, and with reduced motion. A game left halfway is saved after pausing or leaving, and offered as Continue.
 - **Playing:** Hold, the numbers that matter in this mode, the board, Next. They sit beside the board or above it, whichever leaves room for bigger tiles.
 - **Pause:** when asked, and when the page is hidden. Not on `blur`, which also fires for a select or the developer tools. Resuming counts down from three.
 - **Result:** the number that counts, how it compares, achievements earned, and Challenge a friend.
@@ -94,18 +94,26 @@ English and Romanian. Light, dark and automatic themes.
 
 28 achievements, from clearing a first line to a Sprint in under a minute. They're listed with their conditions in `js/awards.js`, and checked each time a piece locks, so they show up in the moment they're earned.
 
-Their number unlocks tile styles: Flat at 3, Original at 6 (how the first version of this game looked), Pixel at 10, Glass at 15, Neon at 20. Styles change nothing but looks. **Signs on tiles** adds a small mark per kind for anyone who can't tell the colours apart, and works with every style.
+Their number unlocks tile styles: Painted at 4 (cream slip and brushwork, in the spirit of Horezu pottery), Raw clay at 8, Lustre at 13 (metallic glazes and gold lines, after Timișoara's Secession façades) and Mended at 20 (broken, and repaired with gold). Styles change nothing but looks.
 
 ## 7. Look, motion and sound
 
-Glazed tiles on a wall of big, faint pieces. The wall changes colour with every level.
+The screen is an old tiled stove, and the game is played behind its fire door.
+
+- **Pieces** are moulded clay under a thick glaze, in the colours of old stoves: copper green, cobalt, honey, cream, turquoise, oxblood and aubergine. The palette and the title stay away from the bright rainbow of other falling-block games on purpose.
+- **Motifs:** wheat, heart, sun, rosette, spiral, tulip and diamond, one per kind, so nothing depends on colour alone. They're the same in every style.
+- **Rubble** is dull broken pottery. A **spark** is a live coal burning through its tile.
+- **The wall** is bare terracotta on level 1 and takes a new glaze with each level. The light theme has a pale wall. Inside the stove it's dark in both.
+- **Modes** on the menu are bare clay tiles, and the chosen one is glazed. When a game is lost, the glaze goes from the board.
+- Everything is painted in code by `js/clay.js`, once per size. No pictures are loaded.
 
 - **Motion follows the rules and never delays them.** The next piece is already falling while the cleared row shatters. Rows above hang for a tenth of a second, then drop. Only Cascade waits, because there the fall decides what clears next.
+- Cleared rows break into sherds, with embers rising from them.
 - Dropping leaves a streak and nudges the board. Four lines, sparks and spins add rings and a bigger push.
 - What happened is called out over the board: Double, Quad, Spin, Combo, Back to back, Chain, Level.
 - The top of the board glows red when the stack is within five rows of it.
 - **Reduced motion** keeps the flashes and the words, and leaves out shaking, flying and sliding.
-- All sound is made in the browser. Music plays only during a game, gets faster with the level and fuller from level 6. Zen has its own slower, thinner version.
+- All sound is made in the browser: clay knocks and ceramic clinks. Music plays only during a game, gets faster with the level and fuller from level 6. Zen has its own slower, thinner version.
 
 ## 8. Code
 
@@ -114,7 +122,8 @@ Glazed tiles on a wall of big, faint pieces. The wall changes colour with every 
 | `js/rules.js` | The whole game, without screen, clock or `Math.random()` |
 | `js/session.js` | The loop: input, time, drawing |
 | `js/input.js` | Touch, mouse and keys, turned into the same few actions |
-| `js/view.js`, `js/tiles.js` | The canvas, and what a tile looks like |
+| `js/bot.js`, `js/preview.js` | A computer player, and the menu's preview that uses it |
+| `js/view.js`, `js/tiles.js`, `js/clay.js` | The canvas, one tile of each kind and style, and how clay and glaze are painted |
 | `js/effects.js`, `js/backdrop.js`, `js/title.js` | What flies and flashes, the wall behind, the name on the menu |
 | `js/records.js` | Best results and totals |
 | `js/awards.js`, `js/challenge.js` | Achievements and unlocks, challenge links |

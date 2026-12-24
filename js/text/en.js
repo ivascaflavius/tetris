@@ -5,9 +5,8 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export const en = {
   title: 'Teracota',
-  tagline: 'Eight ways to stack, from calm to explosive.',
+  mode: 'Mode',
   play: 'Play',
-  playMode: (mode) => `Play ${mode}`,
   carryOn: (mode) => `Continue ${mode}`,
   settings: 'Settings',
   about: 'About',
@@ -34,7 +33,6 @@ export const en = {
   buzz: 'Vibration',
   board: 'Board',
   ghost: 'Landing preview',
-  marks: 'Signs on tiles',
   repeat: 'Holding left or right',
   repeats: { calm: 'Calm', normal: 'Normal', fast: 'Fast' },
   hold: 'Hold',
@@ -48,7 +46,7 @@ export const en = {
   },
   startLevel: 'Start at level',
   modes: {
-    marathon: ['Marathon', 'Faster every ten lines. How long can you last?'],
+    marathon: ['Marathon', 'Faster every ten lines. No finish line.'],
     sprint: ['Sprint', 'Clear 40 lines as fast as you can.'],
     blitz: ['Blitz', 'Two minutes. Score all you can.'],
     dig: ['Dig', 'Break through ten rows of rubble.'],
@@ -92,7 +90,7 @@ export const en = {
     challenge: ['Game on', 'Beat someone’s challenge'],
   },
   style: 'Tiles',
-  styles: { glaze: 'Glazed', flat: 'Flat', original: 'Original', pixel: 'Pixel', glass: 'Glass', neon: 'Neon' },
+  styles: { stove: 'Stove', painted: 'Painted', raw: 'Raw clay', lustre: 'Lustre', mended: 'Mended' },
   unlockAt: (n) => count(n, 'achievement', 'achievements'),
   share: 'Challenge a friend',
   shareText: (mode, value) => `Same pieces, your turn. My ${mode} result: ${value}`,
@@ -142,7 +140,7 @@ export const en = {
   profile: 'Flavius on GitHub',
   source: 'Source code',
   privacy: 'Your records and settings stay on this device. Nothing is collected or sent.',
-  credits: 'The typeface is Rubik, under the SIL Open Font License.',
+  credits: 'The typefaces are Rubik and Yeseva One, under the SIL Open Font License.',
   license: 'Free and open source, under the MIT license.',
   version: (v) => `Version ${v}`,
 };

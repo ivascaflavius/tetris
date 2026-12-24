@@ -4,14 +4,15 @@
 
 import { COLS, HEIGHT, HIDDEN, MODES, ROWS, SHAPES, isSpark, landing, riseTime, stackHeight } from './rules.js';
 import { createEffects } from './effects.js';
+import { shade } from './clay.js';
 import { colour, drawPiece, tile } from './tiles.js';
 
 const SLIDE = 26; // how briskly the falling piece catches up with where it is
 const HANG = 110; // ms the rows above a clear wait before they come down
 const FALL = 150; // cells per second squared
-const GREY = 26; // ms per row as the board turns grey at the end
+const GREY = 26; // ms per row as the glaze goes from the board at the end
 
-export function createView(canvas, { look, calm, words }) {
+export function createView(canvas, { look, calm, words, frame = true }) {
   const ctx = canvas.getContext('2d');
   let dots = 1, width = 0, height = 0;
   let well = { left: 0, top: 0, cell: 20 };
@@ -29,9 +30,9 @@ export function createView(canvas, { look, calm, words }) {
   let beat = 0;
 
   // Boxes are DOMRects. Everything after this works in those.
-  function measure({ wellBox, hold, next, cell }) {
+  function measure({ wellBox, hold = null, next = null, cell, size = [window.innerWidth, window.innerHeight] }) {
     dots = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth; height = window.innerHeight;
+    [width, height] = size;
     const w = Math.round(width * dots), h = Math.round(height * dots);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     well = { left: wellBox.left, top: wellBox.top, cell };
@@ -42,9 +43,13 @@ export function createView(canvas, { look, calm, words }) {
   function drawWell() {
     const { cell } = well;
     const w = cell * COLS, h = cell * ROWS;
-    ctx.fillStyle = colour('well');
-    ctx.beginPath(); ctx.roundRect(-5, -5, w + 10, h + 10, 10); ctx.fill();
-    ctx.strokeStyle = colour('line'); ctx.lineWidth = 2; ctx.stroke();
+    if (frame) {
+      for (const [out, wide, hex] of [[4, 8, 'rgb(0 0 0 / .45)'], [4, 5, colour('rim')], [6, 1.2, 'rgb(255 225 190 / .6)']]) { ctx.beginPath(); ctx.roundRect(-out, -out, w + out * 2, h + out * 2, 7); ctx.strokeStyle = hex; ctx.lineWidth = wide; ctx.stroke(); }
+    }
+    ctx.fillStyle = colour('well'); ctx.fillRect(-1, -1, w + 2, h + 2);
+    const fire = ctx.createLinearGradient(0, h, 0, h * 0.25);
+    fire.addColorStop(0, 'rgb(255 110 30 / .3)'); fire.addColorStop(1, 'rgb(255 110 30 / 0)');
+    ctx.fillStyle = fire; ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = colour('grid'); ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = 1; x < COLS; x++) { ctx.moveTo(x * cell, 0); ctx.lineTo(x * cell, h); }
@@ -80,12 +85,15 @@ export function createView(canvas, { look, calm, words }) {
     const y = landing(s.board, s.piece);
     if (y === s.piece.y) return;
     const { cell } = well;
-    ctx.strokeStyle = colour(type); ctx.fillStyle = colour(type); ctx.lineWidth = Math.max(1.5, cell * 0.08);
+    const hex = shade(colour(type), 0.35);
+    ctx.strokeStyle = hex; ctx.fillStyle = hex; ctx.lineWidth = Math.max(1.5, cell * 0.07);
+    ctx.setLineDash([cell * 0.17, cell * 0.12]);
     for (const [cx, cy] of SHAPES[type][rot]) {
       ctx.beginPath(); ctx.roundRect((x + cx) * cell + cell * 0.1, (y + cy - HIDDEN) * cell + cell * 0.1, cell * 0.8, cell * 0.8, cell * 0.15);
       ctx.globalAlpha = 0.16; ctx.fill(); ctx.globalAlpha = 0.8; ctx.stroke();
     }
     ctx.globalAlpha = 1;
+    ctx.setLineDash([]);
   }
 
   function drawSlots(s) {
@@ -115,9 +123,9 @@ export function createView(canvas, { look, calm, words }) {
       if (e.type === 'clear') cleared(e);
       if (e.type === 'spin') { const w = words(e); fx.call({ ...w, y: e.cells[0][1], hex: colour('T') }); }
       if (e.type === 'fall') { speed = 0; if (!calm()) for (const [x, y, by] of e.falls) loose.set(`${x},${y}`, by); }
-      if (e.type === 'level') { fx.call({ ...words(e), y: HIDDEN + 5, hex: colour('go'), big: true }); fx.ring(COLS / 2, HIDDEN + ROWS / 2, 14, colour('go')); }
+      if (e.type === 'level') { fx.call({ ...words(e), y: HIDDEN + 5, hex: colour('ember'), big: true }); fx.ring(COLS / 2, HIDDEN + ROWS / 2, 14, colour('ember')); }
       if (e.type === 'wipe') { fx.shatter(e.board.flatMap((row, y) => row.flatMap((cell, x) => (cell && y % 2 ? [[x, y, cell]] : []))), [COLS / 2, ROWS / 2]); rows.fill(0); }
-      if (e.type === 'over') { ended = e.won ? null : 0; if (e.won) { fx.confetti(); fx.ring(COLS / 2, HIDDEN + ROWS / 2, 16, colour('go')); } else fx.push(130, 90); }
+      if (e.type === 'over') { ended = e.won ? null : 0; if (e.won) { fx.confetti(); fx.ring(COLS / 2, HIDDEN + ROWS / 2, 16, colour('ember')); } else fx.push(130, 90); }
     }
     if (s.phase === 'over' && calm()) ended = ended === null ? null : 1e4;
   }
@@ -129,7 +137,7 @@ export function createView(canvas, { look, calm, words }) {
     fx.shatter(tiles, [COLS / 2, middle - HIDDEN + 1], e.n >= 4 || e.spin ? 1.5 : 1);
     for (const [x, y, cell] of tiles) if (isSpark(cell)) { fx.ring(x + 0.5, y + 0.5, 3); fx.push((Math.random() - 0.5) * 120, 60); }
     if (e.n >= 4 || e.perfect) { fx.ring(COLS / 2, middle + 0.5, 11); fx.push(0, 260); }
-    fx.call({ ...words(e), y: middle - 1, hex: e.spin ? colour('T') : e.chain > 1 ? colour('spark') : e.n >= 4 ? colour('go') : colour('ink'), big: e.n >= 4 || e.perfect });
+    fx.call({ ...words(e), y: middle - 1, hex: e.spin ? colour('T') : e.chain > 1 ? colour('ember') : e.n >= 4 ? colour('ember') : colour('cream'), big: e.n >= 4 || e.perfect });
     if (e.loose || calm()) return;
     // Where each remaining row came from decides how far it still has to fall.
     const now = Array(HEIGHT).fill(0);
@@ -187,14 +195,14 @@ export function createView(canvas, { look, calm, words }) {
     for (let y = HIDDEN - 1; y < HEIGHT; y++) {
       for (let x = 0; x < COLS; x++) {
         const got = s.board[y][x];
-        if (got) put(HEIGHT - 1 - y < grey ? 'G' : got, x, y + rows[y] - (loose.get(`${x},${y}`) || 0));
+        if (got) put(HEIGHT - 1 - y < grey ? 'C' : got, x, y + rows[y] - (loose.get(`${x},${y}`) || 0));
       }
     }
     fx.drawUnder(ctx, cell);
     if (s.piece) {
       if (ghost && s.phase !== 'over') drawGhost(s);
       const { type, rot, x, y, spark } = s.piece;
-      SHAPES[type][rot].forEach(([cx, cy], i) => put(grey > 0 ? 'G' : i === spark ? type.toLowerCase() : type, x + cx + slide.x, y + cy + slide.y));
+      SHAPES[type][rot].forEach(([cx, cy], i) => put(grey > 0 ? 'C' : i === spark ? type.toLowerCase() : type, x + cx + slide.x, y + cy + slide.y));
     }
     ctx.restore();
     fx.drawOver(ctx, cell);
