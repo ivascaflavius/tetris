@@ -115,7 +115,10 @@ svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width:
 /* Dialogs: the title and the last buttons stay put; what's between them scrolls. */
 .backdrop { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgb(6 10 24 / .55); }
 .sheet { width: 100%; max-width: 480px; max-height: 92dvh; padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; text-align: center; border-radius: 20px 20px 0 0; background: var(--panel); animation: rise .2s ease-out; }
-.sheet .scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 4px; }
+/* Room for the scrollbar on both sides, or it pushes everything off centre.
+   And nothing inside may shrink: a grid would, and spill out of itself. */
+.sheet .scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable both-edges; scrollbar-width: thin; scrollbar-color: var(--line) transparent; display: flex; flex-direction: column; gap: 12px; padding: 4px; }
+.sheet .scroll > * { flex-shrink: 0; }
 .sheet.steady { animation: none; }
 .sheet h2 { font-size: 1.5rem; font-weight: 800; }
 .sheet h3 { font-size: 1rem; font-weight: 600; margin-top: 6px; }
@@ -139,8 +142,8 @@ dl { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 6
 .awards { display: grid; gap: 10px; text-align: left; }
 .award { display: flex; align-items: center; gap: 12px; } .award canvas { flex: none; } .award b, .award span { display: block; } .award span { font-size: .88rem; color: var(--soft); }
 .award.locked b { color: var(--soft); }
-.styles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
-.style { min-height: 72px; padding: 8px 4px; border: 2px solid var(--line); border-radius: 12px; background: var(--well); cursor: pointer; } .style div { display: flex; justify-content: center; gap: 1px; margin-bottom: 4px; } .style span { font-size: .84rem; }
+.styles { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.style { min-height: 72px; padding: 8px 4px; border: 2px solid var(--line); border-radius: 12px; background: var(--well); cursor: pointer; } .style div { display: flex; justify-content: center; gap: 1px; margin-bottom: 4px; } .style span { display: block; font-size: .84rem; line-height: 1.25; }
 .style[aria-pressed='true'] { border-color: var(--go); box-shadow: 0 0 0 2px var(--go); } .style:disabled { color: var(--soft); cursor: default; }
 .challenge { display: flex; align-items: center; justify-content: center; gap: 6px 8px; padding: 10px 8px 10px 14px; border-radius: 12px; background: var(--tile-s); color: #1d1600; }
 .challenge div { flex: 1; min-width: 0; text-align: left; } .challenge span { display: block; font-size: .9rem; } .challenge .quiet { color: inherit; }

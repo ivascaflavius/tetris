@@ -92,7 +92,7 @@ export const ro = {
   },
   style: 'Piese',
   styles: { glaze: 'Smălțuit', flat: 'Simplu', original: 'Original', pixel: 'Pixeli', glass: 'Sticlă', neon: 'Neon' },
-  unlockAt: (n) => `La ${count(n, 'o realizare', 'realizări')}`,
+  unlockAt: (n) => count(n, 'o realizare', 'realizări'),
   share: 'Provoacă un prieten',
   shareText: (mode, value) => `Aceleași piese, e rândul tău. Rezultatul meu la ${mode}: ${value}`,
   copied: 'Link copiat',

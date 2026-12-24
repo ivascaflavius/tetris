@@ -93,7 +93,7 @@ export const en = {
   },
   style: 'Tiles',
   styles: { glaze: 'Glazed', flat: 'Flat', original: 'Original', pixel: 'Pixel', glass: 'Glass', neon: 'Neon' },
-  unlockAt: (n) => `At ${n} achievements`,
+  unlockAt: (n) => count(n, 'achievement', 'achievements'),
   share: 'Challenge a friend',
   shareText: (mode, value) => `Same pieces, your turn. My ${mode} result: ${value}`,
   copied: 'Link copied',

@@ -10,7 +10,7 @@ import { serve } from './server.mjs';
 
 const SIZES = [[320, 568, 1], [360, 640, 1], [390, 844, 1], [780, 360, 1], [744, 1133, 1], [1133, 744, 1], [1366, 650, 0], [1440, 800, 0], [1920, 960, 0], [2560, 1080, 0]];
 let server, browser;
-before(async () => { server = await serve(); browser = await chromium.launch(); mkdirSync('tests/out', { recursive: true }); });
+before(async () => { server = await serve(); browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] }); mkdirSync('tests/out', { recursive: true }); });
 after(async () => { await browser.close(); server.close(); });
 
 async function visit({ size: [width, height, touch] = [390, 844, 1], lang = 'en', saved = {}, path = '', theme = 'dark', calm = false } = {}) {
@@ -39,10 +39,15 @@ const faults = (page, touch) => page.evaluate((small) => {
     if (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push(`${name}: outside the window`);
     if (small && (r.width < 43.5 || r.height < 43.5)) out.push(`${name}: ${Math.round(r.width)} x ${Math.round(r.height)}`);
     if (el.scrollWidth > el.clientWidth + 1) out.push(`${name}: words cut off`);
+    if (el.scrollHeight > el.clientHeight + 2) out.push(`${name}: words spill out below`);
     if (el.disabled) continue;
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     if (!hit || !(el.contains(hit) || hit.contains(el) && hit.tagName === 'LABEL')) out.push(`${name}: covered by ${hit?.className || hit?.tagName}`);
   }
+  // Title, contents and last buttons share one middle line, scrollbar or not.
+  const middle = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+  const inside = document.querySelector('.sheet .scroll > *:is(.grid, .styles, .awards, p)');
+  if (inside && Math.abs(middle(inside) - middle(document.querySelector('.sheet h2'))) > 1.5) out.push('dialog contents off centre');
   const well = document.querySelector('.well');
   if (well && !document.querySelector('.sheet')) {
     const w = well.getBoundingClientRect();
